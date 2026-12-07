@@ -147,13 +147,90 @@ details summary{ cursor:pointer; font-weight:600; }
   <h1>Respuesta en frecuencia</h1>
   <p class="bajada">Diagramas de Bode y polares, márgenes de ganancia y de fase, y cálculo de K. Para Teoría de Control (ISI, 4º año).</p>
   <nav class="pestanas">
-    <button class="activa" data-tab="aprender">Aprender</button>
     <button data-tab="herramienta">Herramienta</button>
+    <button class="activa" data-tab="aprender">Aprender</button>
     <button data-tab="ejercitar">Ejercitar</button>
   </nav>
 </header>
 
 <main>
+
+<!-- ========================= HERRAMIENTA ========================= -->
+<section id="herramienta" class="panel-tab">
+
+  <div class="grid-h">
+    <div class="tarjeta">
+      <h2>1. Función de transferencia</h2>
+      <label>Forma de ingreso
+        <select id="modo">
+          <option value="poli">Polinomios N(s) y D(s)</option>
+          <option value="cp">Ceros y polos</option>
+        </select>
+      </label>
+      <label>K
+        <input id="K" value="1" inputmode="decimal">
+      </label>
+      <div id="entrada-poli">
+        <label>N(s), coeficientes de mayor a menor potencia
+          <input id="num" value="1 2,7">
+        </label>
+        <label>D(s)
+          <input id="den" value="1 0 0">
+        </label>
+      </div>
+      <div id="entrada-cp" hidden>
+        <label>Ceros (separados por espacio o ;)
+          <input id="ceros" value="-2,7">
+        </label>
+        <label>Polos (separados por espacio o ;)
+          <input id="polos" value="0 0">
+        </label>
+      </div>
+      <label>Cargar ejemplo
+        <select id="ejemplo"></select>
+      </label>
+      <div class="botones"><button class="btn" id="btn-calc">Calcular</button></div>
+      <p class="ayuda">Decimales con punto o coma. Complejos: <code>-1+3j</code>, <code>-2,5-3j</code>. Los complejos van en pares conjugados.</p>
+      <div id="err" class="error" hidden></div>
+      <div id="tf-texto" class="tf"></div>
+    </div>
+
+    <div class="tarjeta">
+      <h2>2. Diagramas</h2>
+      <div class="subtabs">
+        <button class="activa" data-vista="bode">Bode</button>
+        <button data-vista="polar">Polar</button>
+      </div>
+      <div id="vista-bode">
+        <canvas id="c-mag"></canvas>
+        <canvas id="c-fase"></canvas>
+      </div>
+      <div id="vista-polar" hidden>
+        <canvas id="c-polar"></canvas>
+        <label><input type="checkbox" id="espejo"> Mostrar también la parte de ω negativa (simétrica)</label>
+      </div>
+      <div id="lectura" class="lectura">Pasá el mouse por el gráfico para leer valores.</div>
+    </div>
+  </div>
+
+  <div class="grid-h">
+    <div class="tarjeta">
+      <h2>4. Calcular K para un margen de fase</h2>
+      <label>Margen de fase deseado (°)
+        <input id="mf-obj" value="28" inputmode="decimal">
+      </label>
+      <div class="botones"><button class="btn" id="btn-k">Calcular K</button></div>
+      <p class="ayuda">Usa N(s) y D(s) de arriba. K no cambia la fase, así que la frecuencia de cruce sale de la fase y K sale de la magnitud.</p>
+      <div id="resultado-k"></div>
+    </div>
+
+    <div class="tarjeta">
+      <h2>3. Márgenes y estabilidad</h2>
+      <div id="resultados"><p class="ayuda">Calculá una función de transferencia para ver los resultados.</p></div>
+    </div>
+  </div>
+
+</section>
 
 <!-- ========================= APRENDER ========================= -->
 <section id="aprender" class="panel-tab activo teoria">
@@ -253,83 +330,6 @@ details summary{ cursor:pointer; font-weight:600; }
     </table>
     <p class="ayuda">MATLAB da las frecuencias en rad/s. SciLab las da en Hz: para pasarlas a rad/s, multiplicar por 2π. Esta herramienta usa rad/s.</p>
   </div>
-</section>
-
-<!-- ========================= HERRAMIENTA ========================= -->
-<section id="herramienta" class="panel-tab">
-
-  <div class="grid-h">
-    <div class="tarjeta">
-      <h2>1. Función de transferencia</h2>
-      <label>Forma de ingreso
-        <select id="modo">
-          <option value="poli">Polinomios N(s) y D(s)</option>
-          <option value="cp">Ceros y polos</option>
-        </select>
-      </label>
-      <label>K
-        <input id="K" value="1" inputmode="decimal">
-      </label>
-      <div id="entrada-poli">
-        <label>N(s), coeficientes de mayor a menor potencia
-          <input id="num" value="1 2,7">
-        </label>
-        <label>D(s)
-          <input id="den" value="1 0 0">
-        </label>
-      </div>
-      <div id="entrada-cp" hidden>
-        <label>Ceros (separados por espacio o ;)
-          <input id="ceros" value="-2,7">
-        </label>
-        <label>Polos (separados por espacio o ;)
-          <input id="polos" value="0 0">
-        </label>
-      </div>
-      <label>Cargar ejemplo
-        <select id="ejemplo"></select>
-      </label>
-      <div class="botones"><button class="btn" id="btn-calc">Calcular</button></div>
-      <p class="ayuda">Decimales con punto o coma. Complejos: <code>-1+3j</code>, <code>-2,5-3j</code>. Los complejos van en pares conjugados.</p>
-      <div id="err" class="error" hidden></div>
-      <div id="tf-texto" class="tf"></div>
-    </div>
-
-    <div class="tarjeta">
-      <h2>2. Diagramas</h2>
-      <div class="subtabs">
-        <button class="activa" data-vista="bode">Bode</button>
-        <button data-vista="polar">Polar</button>
-      </div>
-      <div id="vista-bode">
-        <canvas id="c-mag"></canvas>
-        <canvas id="c-fase"></canvas>
-      </div>
-      <div id="vista-polar" hidden>
-        <canvas id="c-polar"></canvas>
-        <label><input type="checkbox" id="espejo"> Mostrar también la parte de ω negativa (simétrica)</label>
-      </div>
-      <div id="lectura" class="lectura">Pasá el mouse por el gráfico para leer valores.</div>
-    </div>
-  </div>
-
-  <div class="grid-h">
-    <div class="tarjeta">
-      <h2>4. Calcular K para un margen de fase</h2>
-      <label>Margen de fase deseado (°)
-        <input id="mf-obj" value="28" inputmode="decimal">
-      </label>
-      <div class="botones"><button class="btn" id="btn-k">Calcular K</button></div>
-      <p class="ayuda">Usa N(s) y D(s) de arriba. K no cambia la fase, así que la frecuencia de cruce sale de la fase y K sale de la magnitud.</p>
-      <div id="resultado-k"></div>
-    </div>
-
-    <div class="tarjeta">
-      <h2>3. Márgenes y estabilidad</h2>
-      <div id="resultados"><p class="ayuda">Calculá una función de transferencia para ver los resultados.</p></div>
-    </div>
-  </div>
-
 </section>
 
 <!-- ========================= EJERCITAR ========================= -->
