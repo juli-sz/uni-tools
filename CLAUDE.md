@@ -4,15 +4,16 @@ Herramientas de escritorio-en-el-navegador para la cursada: se dibujan diagramas
 circuitos lógicos, se simulan y se exportan. Publicado con GitHub Pages desde `main`
 (https://juli-sz.github.io/uni-tools/).
 
-## Las cinco páginas
+## Las seis páginas
 
 | archivo | qué es |
 |---|---|
-| `index.html` | portada con el logo y los cuatro accesos |
+| `index.html` | portada con el logo y los cinco accesos |
 | `diagrama-bloque.html` | diagramas de bloques: bloques con ecuaciones, sumadores, flechas ruteadas solas |
 | `simulador-logico.html` | circuitos lógicos: compuertas, biestables, sumadores, simulación en vivo y tabla de verdad |
 | `diagrama-señales.html` | flujo de señales: nodos, transmitancias y análisis por la regla de Mason |
 | `simulador-lgr.html` | lugar geométrico de las raíces: desde la ecuación o desde ceros y polos, gráfico y cálculos paso a paso |
+| `respuesta-frecuencia.html` | respuesta en frecuencia: Bode, polar, márgenes, estabilidad y cálculo de K; teoría y ejercicios de la guía 4 con verificación |
 
 ## La regla que manda sobre todo lo demás
 

@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Respuesta en frecuencia · Bode, polar y márgenes</title>
+<link rel="icon" type="image/png" href="uni-tools-marca.png">
+
+<!-- ==========================================================
+     ESTILOS
+     Los colores están todos acá arriba. Se adaptan solos al modo
+     oscuro del sistema.
+     ========================================================== -->
+<style>
+:root{
+  --texto:       #12181f;
+  --texto-suave: #5b6875;
+  --fondo:       #f2f5f8;
+  --tarjeta:     #ffffff;
+  --borde:       #d7dee6;
+  --acento:      #0d5bd6;
+  --curva:       #0d5bd6;
+  --curva2:      #d9822b;
+  --grilla:      #e3e8ee;
+  --ok:          #1a7f37;
+  --mal:         #c62828;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --texto:       #e6edf3;
+    --texto-suave: #9aa7b4;
+    --fondo:       #0f141a;
+    --tarjeta:     #171e27;
+    --borde:       #2b3644;
+    --acento:      #5b9dff;
+    --curva:       #5b9dff;
+    --curva2:      #f0a04b;
+    --grilla:      #263140;
+    --ok:          #3fb950;
+    --mal:         #ff7b72;
+  }
+}
+:root[data-theme="dark"]{
+  --texto:       #e6edf3;
+  --texto-suave: #9aa7b4;
+  --fondo:       #0f141a;
+  --tarjeta:     #171e27;
+  --borde:       #2b3644;
+  --acento:      #5b9dff;
+  --curva:       #5b9dff;
+  --curva2:      #f0a04b;
+  --grilla:      #263140;
+  --ok:          #3fb950;
+  --mal:         #ff7b72;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  min-height:100vh;
+  background:var(--fondo);
+  color:var(--texto);
+  font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size:15px;
+  line-height:1.5;
+}
+header.cab{ max-width:1100px; margin:0 auto; padding:18px 16px 0; }
+header.cab h1{ margin:0 0 4px; font-size:24px; }
+header.cab p.bajada{ margin:0 0 12px; color:var(--texto-suave); font-size:14px; }
+nav.pestanas{ display:flex; gap:6px; flex-wrap:wrap; border-bottom:1px solid var(--borde); }
+nav.pestanas button{
+  font:inherit; background:none; border:none; padding:10px 14px; cursor:pointer;
+  color:var(--texto-suave); border-bottom:3px solid transparent; margin-bottom:-1px;
+}
+nav.pestanas button.activa{ color:var(--texto); border-bottom-color:var(--acento); font-weight:600; }
+
+main{ max-width:1100px; margin:0 auto; padding:16px 16px 48px; }
+.panel-tab{ display:none; }
+.panel-tab.activo{ display:block; }
+
+h2{ font-size:17px; margin:0 0 10px; }
+h3{ font-size:15px; margin:16px 0 6px; }
+p{ margin:6px 0; }
+.ayuda{ font-size:13px; color:var(--texto-suave); }
+.ok{ color:var(--ok); font-weight:700; }
+.mal{ color:var(--mal); font-weight:700; }
+
+.tarjeta{
+  background:var(--tarjeta); border:1px solid var(--borde); border-radius:10px;
+  padding:14px; margin-bottom:14px;
+}
+.grid-h{ display:grid; grid-template-columns:1fr 1.5fr; gap:14px; }
+@media (max-width:840px){ .grid-h{ grid-template-columns:1fr; } }
+
+label{ display:block; margin:8px 0; font-size:14px; color:var(--texto-suave); }
+input, select{
+  display:block; width:100%; margin-top:3px; font:inherit; font-size:15px;
+  padding:7px 9px; border:1px solid var(--borde); border-radius:7px;
+  background:var(--fondo); color:var(--texto);
+}
+input[type="checkbox"]{ display:inline-block; width:auto; margin:0 6px 0 0; }
+.btn{
+  font:inherit; font-size:14px; padding:8px 14px; border-radius:7px; cursor:pointer;
+  border:1px solid var(--acento); background:var(--acento); color:#fff; margin:4px 6px 4px 0;
+}
+.btn.sec{ background:none; color:var(--acento); }
+.botones{ margin-top:10px; }
+
+.tf{ font-size:17px; margin:10px 0; overflow-x:auto; }
+.frac{ display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; margin:0 4px; }
+.frac > span{ padding:0 6px; }
+.frac > span:first-child{ border-bottom:1px solid var(--texto); }
+sup{ font-size:0.7em; }
+
+.error{ color:var(--mal); background:rgba(198,40,40,0.08); padding:8px 10px; border-radius:7px; margin:8px 0; }
+
+table.tab{ border-collapse:collapse; width:100%; font-size:14px; }
+table.tab th, table.tab td{ border-bottom:1px solid var(--borde); padding:7px 6px; text-align:left; vertical-align:top; }
+table.tab th{ color:var(--texto-suave); font-weight:500; width:45%; }
+
+.subtabs{ display:flex; gap:6px; margin-bottom:8px; }
+.subtabs button{ font:inherit; font-size:14px; padding:5px 12px; border-radius:7px; cursor:pointer;
+  border:1px solid var(--borde); background:var(--fondo); color:var(--texto); }
+.subtabs button.activa{ border-color:var(--acento); color:var(--acento); font-weight:600; }
+
+canvas{ display:block; max-width:100%; }
+.lectura{ font-size:13px; color:var(--texto-suave); min-height:20px; margin-top:6px; }
+
+.preg{ margin-top:10px; }
+.preg .fila{ display:grid; grid-template-columns:1fr 150px 120px; gap:8px; align-items:center; margin:6px 0; }
+@media (max-width:600px){ .preg .fila{ grid-template-columns:1fr; } }
+.preg .fila label{ margin:0; }
+.preg .fila .resultado{ font-size:13px; }
+
+.teoria h3{ margin-top:18px; }
+.teoria ul{ padding-left:20px; margin:6px 0; }
+.teoria li{ margin:4px 0; }
+.formula{ background:var(--fondo); border:1px solid var(--borde); border-radius:7px; padding:8px 12px; margin:8px 0; font-size:15px; overflow-x:auto; }
+details{ border-top:1px solid var(--borde); padding:8px 0; }
+details summary{ cursor:pointer; font-weight:600; }
+</style>
+</head>
+
+<body>
+
+<header class="cab">
+  <h1>Respuesta en frecuencia</h1>
+  <p class="bajada">Diagramas de Bode y polares, márgenes de ganancia y de fase, y cálculo de K. Para Teoría de Control (ISI, 4º año).</p>
+  <nav class="pestanas">
+    <button class="activa" data-tab="aprender">Aprender</button>
+    <button data-tab="herramienta">Herramienta</button>
+    <button data-tab="ejercitar">Ejercitar</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ========================= APRENDER ========================= -->
+<section id="aprender" class="panel-tab activo teoria">
+  <div class="tarjeta">
+    <h2>Respuesta en frecuencia</h2>
+    <p>Si a un sistema lineal G(s) le ingresa una senoide de frecuencia ω, la salida es senoidal con la misma frecuencia.
+    Lo que cambia es la amplitud y el ángulo. Esa relación se obtiene reemplazando <b>s = jω</b> en la función de transferencia:</p>
+    <div class="formula">G(jω) = |G(jω)| · ∠G(jω)</div>
+    <p>Con esos dos números (módulo y fase) para cada ω se arman los diagramas que se piden en la guía.</p>
+
+    <h3>Decibel</h3>
+    <div class="formula">|G|<sub>dB</sub> = 20 · log<sub>10</sub>|G|</div>
+    <p>Se usa porque el producto de módulos se convierte en suma de decibeles, y porque los valores varían en rangos enormes
+    (de 0,001 a 1000) que en escala lineal no se pueden leer. Un factor de 10 en la ganancia son 20 dB.</p>
+
+    <h3>Década y octava</h3>
+    <p>Una <b>década</b> es un factor 10 en frecuencia; una <b>octava</b>, un factor 2. Las frecuencias en el diagrama de Bode se miden en escala logarítmica, así que cada década ocupa el mismo ancho.</p>
+
+    <h3>Diagrama de Bode</h3>
+    <p>Dos gráficos con la frecuencia en escala logarítmica: la magnitud en dB y la fase en grados.</p>
+
+    <h3>Diagrama polar (de Nyquist)</h3>
+    <p>Es la curva de G(jω) en el plano complejo (parte real contra parte imaginaria), recorrida al aumentar ω.
+    Sirve para ver de un vistazo si la curva se acerca al punto −1.</p>
+
+    <h3>Frecuencias de cruce</h3>
+    <ul>
+      <li><b>ω<sub>cg</sub> (cruce de ganancia):</b> donde |G(jω)| = 1, es decir 0 dB.</li>
+      <li><b>ω<sub>cf</sub> (cruce de fase):</b> donde ∠G(jω) = −180° (o −180° + 360°·k).</li>
+    </ul>
+
+    <h3>Márgenes</h3>
+    <div class="formula">MG = −20 · log<sub>10</sub>|G(jω<sub>cf</sub>)|  (dB)<br>
+    MF = 180° + ∠G(jω<sub>cg</sub>)  (grados)</div>
+    <p>El margen de ganancia dice cuánto se puede multiplicar la ganancia antes de que el sistema llegue a −1.
+    El margen de fase dice cuánto atraso de fase extra se puede tolerar en ω<sub>cg</sub>. Si no hay cruce de fase, MG = ∞; si no hay cruce de ganancia, MF no está definido.</p>
+
+    <h3>Criterio de estabilidad (lazo cerrado, H = 1)</h3>
+    <ul>
+      <li>MF &gt; 0 y MG &gt; 0 → estable.</li>
+      <li>MF = 0 o MG = 0 → en el límite de la estabilidad.</li>
+      <li>MF &lt; 0 o MG &lt; 0 → inestable.</li>
+    </ul>
+    <p class="ayuda">Los márgenes sirven para sistemas de fase mínima. La prueba definitiva son los polos de lazo cerrado,
+    que la herramienta calcula y muestra en la pestaña Herramienta.</p>
+
+    <h3>Criterio de Nyquist</h3>
+    <p>Cuenta cuántas veces el diagrama polar de GH rodea al punto −1. Con ese número y los polos de lazo abierto en el semiplano derecho se
+    obtienen los polos de lazo cerrado en el semiplano derecho: <b>Z = N + P</b>, con N el número de encierros en sentido antihorario
+    y P los polos de GH en el semiplano derecho. Su ventaja es que sirve aun cuando no se conoce la función de transferencia en forma cerrada,
+    y que también trata los retardos.</p>
+
+    <h3>Ancho de banda y frecuencia de corte</h3>
+    <p>La frecuencia de corte es la frecuencia donde la magnitud cae 3 dB respecto de su valor en baja frecuencia.
+    El ancho de banda es el rango de frecuencias por debajo de ese punto.</p>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Preguntas de estudio (Guía 4, punto 1)</h2>
+    <p class="ayuda">Respuestas orientativas. Para la versión completa, consultá Ogata, <i>Ingeniería de Control Moderna</i>.</p>
+    <details><summary>¿Qué es la función de transferencia senoidal?</summary>
+      <p>Es G(jω): la función de transferencia evaluada en s = jω. Describe la respuesta en régimen permanente a una entrada senoidal.</p></details>
+    <details><summary>¿Qué representaciones gráficas se usan?</summary>
+      <p>Bode (magnitud y fase contra log ω), polar o de Nyquist (curva en el plano complejo) y diagrama de Nichols (magnitud contra fase).</p></details>
+    <details><summary>¿Para qué sirven el de Bode y los otros diagramas?</summary>
+      <p>Bode permite leer márgenes y ancho de banda y sumar contribuciones de cada factor. El polar permite aplicar el criterio de Nyquist.
+      Nichols combina ambas cosas en un solo gráfico y es útil para diseñar compensadores.</p></details>
+    <details><summary>¿Qué es un margen de fase de un sistema estable?</summary>
+      <p>Positivo. Valores típicos de diseño están entre 30° y 60°. El margen de ganancia también debe ser positivo, típicamente mayor que 6 dB.</p></details>
+    <details><summary>¿Puede un sistema ser estable con polos en el semiplano derecho?</summary>
+      <p>Sí, en lazo abierto. El lazo cerrado es estable si el diagrama polar de GH rodea al −1 tantas veces, en sentido antihorario, como polos tiene GH en el semiplano derecho.
+      Lo que no puede tener el sistema en lazo cerrado es polos en el semiplano derecho.</p></details>
+    <details><summary>¿Qué pasa con H(s) distinto de 1?</summary>
+      <p>Los criterios se aplican al producto GH(s), no a G(s) sola. Los márgenes y los cruces se calculan con GH.</p></details>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Ejemplo resuelto (PDF: Análisis de respuesta en frecuencia)</h2>
+    <p><b>G(s) = k(s + 2,7)/s²</b>, H(s) = 1, margen de fase de 28°.</p>
+    <ol>
+      <li><b>ω<sub>cg</sub>:</b> ∠G(jω) = −180° + 28° → ∠k + atan(ω/2,7) − 180° = −152° → atan(ω/2,7) = 28° → <b>ω<sub>cg</sub> = 2,7 · tan 28° ≈ 1,44 rad/s</b>.</li>
+      <li><b>k:</b> |G(jω<sub>cg</sub>)| = 1 → k = ω²/√(ω² + 2,7²). Con ω = 2,7·tan 28° = 1,4356 da k = 0,674 (el PDF escribe 0,67 por redondear ω a 1,44).</li>
+      <li><b>ω<sub>cf</sub>:</b> ∠G = −180° → atan(ω/2,7) = 0 → ω = 0. No hay cruce de fase en el rango analizado.</li>
+      <li><b>MG</b> = ∞, porque no hay cruce de fase.</li>
+    </ol>
+    <p>Con la herramienta, este mismo ejemplo está en Ejercitar → Ejemplos.</p>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Equivalencias con MATLAB y SciLab</h2>
+    <table class="tab">
+      <tr><th>Tarea</th><th>MATLAB</th><th>SciLab</th><th>En esta herramienta</th></tr>
+      <tr><td>Definir G(s)</td><td><code>tf(num,den)</code></td><td><code>syslin</code></td><td>Herramienta → Polinomios o Ceros y polos</td></tr>
+      <tr><td>Diagrama de Bode</td><td><code>bode(G)</code></td><td><code>bode(G)</code></td><td>Diagramas → Bode</td></tr>
+      <tr><td>Diagrama polar</td><td><code>nyquist(G)</code></td><td><code>nyquist(G)</code></td><td>Diagramas → Polar</td></tr>
+      <tr><td>Márgenes</td><td><code>[Mg,Mf,Wcf,Wcg] = margin(G)</code></td><td><code>p_margin</code> y <code>g_margin</code></td><td>Márgenes y estabilidad</td></tr>
+    </table>
+    <p class="ayuda">MATLAB da las frecuencias en rad/s. SciLab las da en Hz: para pasarlas a rad/s, multiplicar por 2π. Esta herramienta usa rad/s.</p>
+  </div>
+</section>
+
+<!-- ========================= HERRAMIENTA ========================= -->
+<section id="herramienta" class="panel-tab">
+
+  <div class="grid-h">
+    <div class="tarjeta">
+      <h2>1. Función de transferencia</h2>
+      <label>Forma de ingreso
+        <select id="modo">
+          <option value="poli">Polinomios N(s) y D(s)</option>
+          <option value="cp">Ceros y polos</option>
+        </select>
+      </label>
+      <label>K
+        <input id="K" value="1" inputmode="decimal">
+      </label>
+      <div id="entrada-poli">
+        <label>N(s), coeficientes de mayor a menor potencia
+          <input id="num" value="1 2,7">
+        </label>
+        <label>D(s)
+          <input id="den" value="1 0 0">
+        </label>
+      </div>
+      <div id="entrada-cp" hidden>
+        <label>Ceros (separados por espacio o ;)
+          <input id="ceros" value="-2,7">
+        </label>
+        <label>Polos (separados por espacio o ;)
+          <input id="polos" value="0 0">
+        </label>
+      </div>
+      <label>Cargar ejemplo
+        <select id="ejemplo"></select>
+      </label>
+      <div class="botones"><button class="btn" id="btn-calc">Calcular</button></div>
+      <p class="ayuda">Decimales con punto o coma. Complejos: <code>-1+3j</code>, <code>-2,5-3j</code>. Los complejos van en pares conjugados.</p>
+      <div id="err" class="error" hidden></div>
+      <div id="tf-texto" class="tf"></div>
+    </div>
+
+    <div class="tarjeta">
+      <h2>2. Diagramas</h2>
+      <div class="subtabs">
+        <button class="activa" data-vista="bode">Bode</button>
+        <button data-vista="polar">Polar</button>
+      </div>
+      <div id="vista-bode">
+        <canvas id="c-mag"></canvas>
+        <canvas id="c-fase"></canvas>
+      </div>
+      <div id="vista-polar" hidden>
+        <canvas id="c-polar"></canvas>
+        <label><input type="checkbox" id="espejo"> Mostrar también la parte de ω negativa (simétrica)</label>
+      </div>
+      <div id="lectura" class="lectura">Pasá el mouse por el gráfico para leer valores.</div>
+    </div>
+  </div>
+
+  <div class="grid-h">
+    <div class="tarjeta">
+      <h2>4. Calcular K para un margen de fase</h2>
+      <label>Margen de fase deseado (°)
+        <input id="mf-obj" value="28" inputmode="decimal">
+      </label>
+      <div class="botones"><button class="btn" id="btn-k">Calcular K</button></div>
+      <p class="ayuda">Usa N(s) y D(s) de arriba. K no cambia la fase, así que la frecuencia de cruce sale de la fase y K sale de la magnitud.</p>
+      <div id="resultado-k"></div>
+    </div>
+
+    <div class="tarjeta">
+      <h2>3. Márgenes y estabilidad</h2>
+      <div id="resultados"><p class="ayuda">Calculá una función de transferencia para ver los resultados.</p></div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ========================= EJERCITAR ========================= -->
+<section id="ejercitar" class="panel-tab">
+  <div class="tarjeta">
+    <label>Ejercicio
+      <select id="ej-sel"></select>
+    </label>
+    <p class="ayuda">Ingresá tus respuestas y tocá Verificar. Los valores se calculan con la misma función que usa la herramienta. Las tolerancias son: frecuencias y K ±2 %, MF ±1°, MG ±0,3 dB. Cuando un margen o un cruce no existe, escribí «no hay» o «sin solución».</p>
+  </div>
+  <div class="tarjeta" id="ej-cuerpo"></div>
+</section>
+
+</main>
+
+<!-- ========================= LÓGICA ========================= -->
+<script>
+"use strict";
+
+/* ---------- constantes y utilidades ---------- */
+const PI = Math.PI, RAD = 180 / Math.PI;
+const $ = id => document.getElementById(id);
+const estado = { tf:null, resp:null, mar:null, est:null, cursor:null, cursorP:null, geomB:null, geomP:null };
+
+function fmt(x, d = 4){
+  if (x === Infinity) return "∞";
+  if (x === -Infinity) return "−∞";
+  if (!isFinite(x)) return "—";
+  if (x === 0) return "0";
+  if (Math.abs(x) >= 1e6 || Math.abs(x) < 1e-3)
+    return x.toExponential(d - 1).replace(".", ",").replace("e+", "·10^").replace("e-", "·10^−");
+  return String(Number(x.toPrecision(d))).replace(".", ",");
+}
+function fmtVal(v, unidad = ""){
+  if (v === null) return "sin cruce";
+  if (v === Infinity) return "∞";
+  return fmt(v) + unidad;
+}
+function fmtComplejo(c){
+  const im = Math.abs(c.im) < 1e-9 ? 0 : c.im;
+  if (im === 0) return fmt(c.re);
+  return fmt(c.re) + (im > 0 ? " + " : " − ") + fmt(Math.abs(im)) + "j";
+}
+const wrapDeg = x => { let y = x - 360 * Math.round(x / 360); if (y <= -180) y += 360; return y; };
+
+/* ---------- complejos ---------- */
+const cadd = (a, b) => ({ re: a.re + b.re, im: a.im + b.im });
+const csub = (a, b) => ({ re: a.re - b.re, im: a.im - b.im });
+const cmul = (a, b) => ({ re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re });
+const cdiv = (a, b) => { const d = b.re * b.re + b.im * b.im; return { re: (a.re * b.re + a.im * b.im) / d, im: (a.im * b.re - a.re * b.im) / d }; };
+const cabs = a => Math.hypot(a.re, a.im);
+const carg = a => Math.atan2(a.im, a.re);
+
+/* ---------- entrada de datos ---------- */
+function parseNumero(t){
+  const s = String(t).trim();
+  const v = Number(s.replace(",", "."));
+  if (s === "" || !isFinite(v)) throw new Error(`«${s}» no es un número`);
+  return v;
+}
+function parseComplejo(t0){
+  const t = String(t0).trim().replace(",", ".");
+  if (t === "") throw new Error("Falta un cero o polo");
+  if (/[ji]$/i.test(t)){
+    const body = t.slice(0, -1);
+    let idx = -1;
+    for (let i = body.length - 1; i > 0; i--){
+      if ((body[i] === "+" || body[i] === "-") && !/[eE]/.test(body[i - 1])){ idx = i; break; }
+    }
+    let re = 0, imTxt = body;
+    if (idx > 0){ re = parseNumero(body.slice(0, idx)); imTxt = body.slice(idx); }
+    const im = (imTxt === "" || imTxt === "+") ? 1 : (imTxt === "-" ? -1 : parseNumero(imTxt));
+    return { re, im };
+  }
+  return { re: parseNumero(t), im: 0 };
+}
+const tokens = s => String(s).trim().split(/[\s;]+/).filter(x => x.length > 0);
+const parsePoly = s => {
+  const t = tokens(s);
+  if (!t.length) throw new Error("Falta un polinomio");
+  return t.map(parseNumero);
+};
+function podar(p){
+  let i = 0;
+  while (i < p.length - 1 && p[i] === 0) i++;
+  return p.slice(i);
+}
+
+/* ---------- polinomios (coeficientes de mayor a menor potencia) ---------- */
+function polyAdd(a, b){
+  const n = Math.max(a.length, b.length);
+  const r = new Array(n).fill(0);
+  for (let i = 0; i < a.length; i++) r[n - a.length + i] += a[i];
+  for (let i = 0; i < b.length; i++) r[n - b.length + i] += b[i];
+  return podar(r);
+}
+const polyScale = (a, k) => a.map(c => c * k);
+
+/* producto de (s - r) para cada raíz; devuelve coeficientes reales */
+function polyDesdeRaices(rs){
+  let p = [{ re: 1, im: 0 }];
+  for (const r of rs){
+    const q = [];
+    for (let i = 0; i <= p.length; i++) q.push({ re: 0, im: 0 });
+    for (let i = 0; i < p.length; i++){
+      q[i] = cadd(q[i], p[i]);
+      q[i + 1] = csub(q[i + 1], cmul(p[i], r));
+    }
+    p = q;
+  }
+  const re = p.map(c => c.re);
+  const imMax = Math.max(...p.map(c => Math.abs(c.im)));
+  const reMax = Math.max(1, ...re.map(Math.abs));
+  if (imMax > 1e-9 * reMax) throw new Error("Los ceros o polos complejos tienen que venir en pares conjugados (por ejemplo -1+3j y -1-3j).");
+  return re;
+}
+
+/* p(jω) por Horner */
+function evalPoly(p, w){
+  let re = 0, im = 0;
+  for (const c of p){
+    const nr = -im * w + c;
+    const ni = re * w;
+    re = nr; im = ni;
+  }
+  return { re, im };
+}
+
+/* raíces de un polinomio real (Durand-Kerner) */
+function raicesPoly(p0){
+  let p = podar(p0);
+  const out = [];
+  while (p.length > 1 && p[p.length - 1] === 0){ out.push({ re: 0, im: 0 }); p = p.slice(0, -1); }
+  const n = p.length - 1;
+  if (n < 1) return out;
+  const a = p[0];
+  const c = p.map(v => v / a);
+  const ev = z => { let r = { re: 0, im: 0 }; for (const k of c) r = cadd(cmul(r, z), { re: k, im: 0 }); return r; };
+  const z = [];
+  let cur = { re: 1, im: 0 };
+  const base = { re: 0.4, im: 0.9 };
+  for (let k = 0; k < n; k++){ z.push(cur); cur = cmul(cur, base); }
+  for (let it = 0; it < 2000; it++){
+    let mov = 0;
+    for (let i = 0; i < n; i++){
+      let den = { re: 1, im: 0 };
+      for (let j = 0; j < n; j++) if (j !== i) den = cmul(den, csub(z[i], z[j]));
+      if (cabs(den) === 0) den = { re: 1e-12, im: 0 };
+      const delta = cdiv(ev(z[i]), den);
+      z[i] = csub(z[i], delta);
+      mov = Math.max(mov, cabs(delta));
+    }
+    if (mov < 1e-13) break;
+  }
+  return out.concat(z);
+}
+
+/* ---------- función de transferencia: G(s) = K · N(s)/D(s) ---------- */
+function respuesta(tf, w){
+  const N = evalPoly(tf.num, w), D = evalPoly(tf.den, w);
+  const q = cdiv(N, D);
+  return { re: tf.K * q.re, im: tf.K * q.im };
+}
+/* fase inicial (ω → 0) de un polinomio evaluado en jω */
+function faseInicial(p){
+  let i = p.length - 1;
+  while (i >= 0 && p[i] === 0) i--;
+  if (i < 0) return 0;
+  const potencia = p.length - 1 - i;
+  return (p[i] < 0 ? PI : 0) + potencia * PI / 2;
+}
+/* rejilla logarítmica de frecuencias adecuada para la función */
+function rejilla(tf){
+  const rs = [...raicesPoly(tf.num), ...raicesPoly(tf.den)].map(cabs).filter(x => x > 1e-9 && isFinite(x));
+  let lo = rs.length ? Math.min(...rs) : 1;
+  let hi = rs.length ? Math.max(...rs) : 1;
+  lo = Math.max(lo / 1000, 1e-5);
+  hi = Math.min(Math.max(hi * 100, 1), 1e6);
+  if (hi < lo * 100) hi = lo * 100;
+  const N = 2400, ws = [];
+  for (let k = 0; k < N; k++) ws.push(lo * Math.pow(hi / lo, k / (N - 1)));
+  return ws;
+}
+function calcularRespuesta(tf){
+  const ws = rejilla(tf);
+  const ph0 = (tf.K < 0 ? PI : 0) + faseInicial(tf.num) - faseInicial(tf.den);
+  const G = [], dB = [], fase = [];
+  let prev = null;
+  for (let k = 0; k < ws.length; k++){
+    const g = respuesta(tf, ws[k]);
+    G.push(g);
+    dB.push(20 * Math.log10(Math.max(cabs(g), 1e-10)));
+    let ph = carg(g);
+    const ref = prev === null ? ph0 : prev;
+    while (ph - ref > PI) ph -= 2 * PI;
+    while (ph - ref < -PI) ph += 2 * PI;
+    prev = ph;
+    fase.push(ph * RAD);
+  }
+  return { ws, G, dB, fase };
+}
+
+/* cruces por cero de fn(ω): busca cambios de signo y afina por bisección */
+function biseccion(fn, a, b){
+  let fa = fn(a);
+  for (let i = 0; i < 70; i++){
+    const m = Math.sqrt(a * b);
+    const fm = fn(m);
+    if (fa * fm <= 0) b = m; else { a = m; fa = fm; }
+  }
+  return Math.sqrt(a * b);
+}
+function cruces(fn, ws, saltoMax){
+  const out = [];
+  let vPrev = fn(ws[0]);
+  for (let k = 1; k < ws.length; k++){
+    const v = fn(ws[k]);
+    if (isFinite(vPrev) && isFinite(v) && vPrev * v <= 0 && Math.abs(v - vPrev) < saltoMax){
+      out.push(biseccion(fn, ws[k - 1], ws[k]));
+    }
+    vPrev = v;
+  }
+  return out.filter((w, i, a) => i === 0 || Math.abs(w - a[i - 1]) > 1e-7 * w);
+}
+
+/* márgenes de ganancia y de fase */
+function margenes(tf){
+  const ws = rejilla(tf);
+  const magDB = w => 20 * Math.log10(Math.max(cabs(respuesta(tf, w)), 1e-300));
+  const faseF = w => wrapDeg(carg(respuesta(tf, w)) * RAD + 180);
+  const cg = cruces(magDB, ws, Infinity).map(w => ({ w, mf: wrapDeg(carg(respuesta(tf, w)) * RAD + 180) }));
+  const cf = cruces(faseF, ws, 180).map(w => ({ w, mg: -20 * Math.log10(cabs(respuesta(tf, w))) }));
+  const mfCrit = cg.length ? Math.min(...cg.map(p => p.mf)) : Infinity;
+  const mgCrit = cf.length ? Math.min(...cf.map(p => p.mg)) : Infinity;
+  return { cg, cf, mfCrit, mgCrit };
+}
+
+/* estabilidad de lazo cerrado con H = 1: raíces de D + K·N */
+function estabilidad(tf){
+  const ch = polyAdd(tf.den, polyScale(tf.num, tf.K));
+  const rs = raicesPoly(ch);
+  const maxRe = rs.length ? Math.max(...rs.map(r => r.re)) : -Infinity;
+  const rhp = rs.filter(r => r.re > 1e-7).length;
+  let clas;
+  if (maxRe < -1e-6) clas = "estable";
+  else if (Math.abs(maxRe) <= 1e-6) clas = "límite";
+  else clas = "inestable";
+  return { rs, clas, maxRe, rhp };
+}
+
+/* K para un margen de fase dado: la fase no depende de K */
+function solverK(tf, mfObj){
+  const g0 = { K: 1, num: tf.num, den: tf.den };
+  const ws = rejilla(g0);
+  const theta = -180 + mfObj;
+  const f = w => wrapDeg(carg(respuesta(g0, w)) * RAD - theta);
+  return cruces(f, ws, 180).map(w => ({ w, K: 1 / cabs(respuesta(g0, w)) }));
+}
+
+/* ---------- formato de funciones de transferencia ---------- */
+function polyHTML(p){
+  const n = p.length - 1;
+  let out = "";
+  p.forEach((c, i) => {
+    const k = n - i;
+    if (c === 0) return;
+    const a = Math.abs(c);
+    const coef = (a === 1 && k > 0) ? "" : fmt(a);
+    const pot = k === 0 ? "" : (k === 1 ? "s" : `s<sup>${k}</sup>`);
+    const term = (coef + pot) || "1";
+    if (out === "") out = (c < 0 ? "−" : "") + term;
+    else out += (c < 0 ? " − " : " + ") + term;
+  });
+  return out || "0";
+}
+function tfHTML(tf, conK){
+  const kTxt = conK ? `K · ` : (tf.K === 1 ? "" : `${fmt(tf.K)} · `);
+  return `G(s) = ${kTxt}<span class="frac"><span>${polyHTML(tf.num)}</span><span>${polyHTML(tf.den)}</span></span>`;
+}
+
+/* ---------- lectura del formulario ---------- */
+function leerTF(){
+  const K = parseNumero($("K").value || "1");
+  let num, den;
+  if ($("modo").value === "cp"){
+    num = polyDesdeRaices(tokens($("ceros").value).map(parseComplejo));
+    den = polyDesdeRaices(tokens($("polos").value).map(parseComplejo));
+  } else {
+    num = parsePoly($("num").value);
+    den = parsePoly($("den").value);
+  }
+  num = podar(num); den = podar(den);
+  if (den.every(c => c === 0)) throw new Error("D(s) no puede ser nulo");
+  return { K, num, den };
+}
+
+/* ---------- panel de márgenes ---------- */
+function htmlMargenes(tf, M, E){
+  const lista = arr => arr.length ? arr.join("<br>") : "<span class='ayuda'>ninguno en el rango analizado</span>";
+  const cgTxt = lista(M.cg.map(p => `${fmt(p.w)} rad/s → MF = ${fmt(p.mf)}°`));
+  const cfTxt = lista(M.cf.map(p => `${fmt(p.w)} rad/s → MG = ${fmt(p.mg)} dB`));
+  const signo = v => !isFinite(v) ? "sin cruce" : v > 0 ? "positivo" : v < 0 ? "negativo" : "cero";
+  const veces = M.mgCrit === Infinity ? "∞" : fmt(Math.pow(10, -M.mgCrit / 20)) + " veces";
+  const polos = E.rs.length ? E.rs.map(fmtComplejo).join(";&nbsp; ") : "ninguno";
+  return `
+    <table class="tab">
+      <tr><th>Frecuencias de cruce de ganancia ω<sub>cg</sub></th><td>${cgTxt}</td></tr>
+      <tr><th>Frecuencias de cruce de fase ω<sub>cf</sub></th><td>${cfTxt}</td></tr>
+      <tr><th>Margen de fase MF (crítico)</th><td><b>${fmtVal(M.mfCrit, "°")}</b> <span class="ayuda">(${signo(M.mfCrit)})</span></td></tr>
+      <tr><th>Margen de ganancia MG (crítico)</th><td><b>${M.mgCrit === Infinity ? "∞" : fmt(M.mgCrit) + " dB"}</b>
+        ${M.mgCrit === Infinity ? "" : `<span class="ayuda">(≈ ${veces})</span>`} <span class="ayuda">(${signo(M.mgCrit)})</span></td></tr>
+    </table>
+    <p><b>Estabilidad en lazo cerrado (H = 1):</b> <span class="${E.clas === "estable" ? "ok" : "mal"}">${E.clas}</span>.
+      Polos de lazo cerrado con parte real positiva: ${E.rhp}.</p>
+    <p class="ayuda">Polos de lazo cerrado: ${polos}</p>
+    <p class="ayuda">Criterio por márgenes: MF y MG positivos → estable. Si tienen signos distintos, o si hay polos en el semiplano derecho, confirmá con los polos de lazo cerrado.</p>${
+      ((M.mfCrit < 0 || M.mgCrit < 0) && E.clas === "estable") || (M.mfCrit > 0 && M.mgCrit > 0 && E.clas !== "estable")
+        ? `<p class="mal">Los márgenes y los polos de lazo cerrado no coinciden. Con polos en el origen o en el semiplano derecho, el criterio de márgenes no alcanza: mirá el diagrama polar (Nyquist).</p>` : "" }`;
+}
+function mostrarMargenes(){
+  $("resultados").innerHTML = htmlMargenes(estado.tf, estado.mar, estado.est);
+}
+
+/* ---------- ejes y gráficos ---------- */
+function paso(rango, n){
+  const crudo = rango / n;
+  const p = Math.pow(10, Math.floor(Math.log10(crudo)));
+  const f = crudo / p;
+  const m = f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10;
+  return m * p;
+}
+function marcas(a, b, n = 5){
+  const s = paso(b - a, n), out = [];
+  for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + 1e-9; v += s) out.push(Number(v.toPrecision(10)));
+  return out;
+}
+function rangoNice(mn, mx){
+  if (!isFinite(mn) || !isFinite(mx)) return [-1, 1];
+  if (mx - mn < 1e-9){ mn -= 1; mx += 1; }
+  const s = paso(mx - mn, 5);
+  return [Math.floor(mn / s) * s, Math.ceil(mx / s) * s];
+}
+function interp(xs, ys, x){
+  if (x <= xs[0]) return ys[0];
+  const hi0 = xs.length - 1;
+  if (x >= xs[hi0]) return ys[hi0];
+  let lo = 0, hi = hi0;
+  while (hi - lo > 1){ const m = (lo + hi) >> 1; if (xs[m] <= x) lo = m; else hi = m; }
+  const t = (x - xs[lo]) / (xs[hi] - xs[lo]);
+  return ys[lo] + t * (ys[hi] - ys[lo]);
+}
+function colores(){
+  const cs = getComputedStyle(document.documentElement);
+  const g = n => cs.getPropertyValue(n).trim();
+  return { texto: g("--texto"), suave: g("--texto-suave"), grilla: g("--grilla"), curva: g("--curva"),
+           curva2: g("--curva2"), ok: g("--ok"), mal: g("--mal"), fondo: g("--tarjeta") };
+}
+function preparar(id, altoCss){
+  const c = $(id), padre = c.parentElement;
+  const w = Math.max(260, Math.min(padre.clientWidth - 4, 640));
+  const h = altoCss || Math.min(w, 520);
+  const dpr = window.devicePixelRatio || 1;
+  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  c.style.width = w + "px"; c.style.height = h + "px";
+  const ctx = c.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { c, ctx, w, h };
+}
+
+/* panel de Bode: eje x logarítmico (lx = log10 de ω) */
+function panelBode(L, ya, yb, datos, o){
+  const { ctx, w, h } = L, T = colores();
+  const x0 = 62, x1 = w - 14, yT = 10, yB = h - (o.ultimo ? 28 : 10);
+  const xa = o.xa, xb = o.xb;
+  const X = v => x0 + (v - xa) / (xb - xa) * (x1 - x0);
+  const Y = v => yB - (v - ya) / (yb - ya) * (yB - yT);
+  ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.lineWidth = 1;
+  /* grilla menor */
+  for (let k = Math.floor(xa) - 1; k <= Math.ceil(xb); k++){
+    for (let j = 2; j <= 9; j++){
+      const v = k + Math.log10(j);
+      if (v < xa || v > xb) continue;
+      ctx.strokeStyle = T.grilla; ctx.globalAlpha = 0.45;
+      ctx.beginPath(); ctx.moveTo(X(v), yT); ctx.lineTo(X(v), yB); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+  /* décadas */
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (let k = Math.ceil(xa); k <= Math.floor(xb); k++){
+    const x = X(k);
+    ctx.strokeStyle = T.grilla;
+    ctx.beginPath(); ctx.moveTo(x, yT); ctx.lineTo(x, yB); ctx.stroke();
+    if (o.ultimo){ ctx.fillStyle = T.suave; ctx.fillText("10^" + k, x, yB + 5); }
+  }
+  /* escala vertical */
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const v of marcas(ya, yb, 5)){
+    const y = Y(v);
+    ctx.strokeStyle = T.grilla;
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+    ctx.fillStyle = T.suave;
+    ctx.fillText(fmt(v, 3), x0 - 6, y);
+  }
+  /* marco y etiqueta */
+  ctx.strokeStyle = T.suave; ctx.strokeRect(x0, yT, x1 - x0, yB - yT);
+  ctx.save(); ctx.translate(14, (yT + yB) / 2); ctx.rotate(-PI / 2);
+  ctx.textAlign = "center"; ctx.fillStyle = T.texto; ctx.fillText(o.etiqueta, 0, 0); ctx.restore();
+  /* referencias horizontales */
+  ctx.setLineDash([5, 4]);
+  for (const v of (o.hLineas || [])){
+    if (v < ya || v > yb) continue;
+    ctx.strokeStyle = T.suave;
+    ctx.beginPath(); ctx.moveTo(x0, Y(v)); ctx.lineTo(x1, Y(v)); ctx.stroke();
+  }
+  /* curva */
+  ctx.strokeStyle = o.color; ctx.lineWidth = 2; ctx.beginPath();
+  let pen = false;
+  for (let i = 0; i < datos.length; i++){
+    const y = datos[i];
+    if (!isFinite(y)){ pen = false; continue; }
+    const x = X(o.lx[i]), yy = Y(y);
+    if (pen) ctx.lineTo(x, yy); else { ctx.moveTo(x, yy); pen = true; }
+  }
+  ctx.stroke();
+  /* marcas verticales */
+  ctx.lineWidth = 1;
+  for (const v of (o.vLineas || [])){
+    ctx.strokeStyle = v.color;
+    ctx.beginPath(); ctx.moveTo(X(v.x), yT); ctx.lineTo(X(v.x), yB); ctx.stroke();
+    ctx.fillStyle = v.color; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText(v.texto, X(v.x) + 4, yT + 2);
+  }
+  ctx.setLineDash([]);
+  /* puntos */
+  for (const p of (o.puntos || [])){
+    const x = X(p.x), y = Y(p.y);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(x, y, 4, 0, 2 * PI); ctx.fill();
+    ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+    ctx.fillText(p.texto, x + 6, y - 4);
+  }
+  /* cursor */
+  if (o.cursor != null){
+    const x = X(o.lx[o.cursor]);
+    ctx.strokeStyle = T.texto; ctx.globalAlpha = 0.6;
+    ctx.beginPath(); ctx.moveTo(x, yT); ctx.lineTo(x, yB); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  return { x0, x1, yT, yB, X, Y };
+}
+
+function dibujarBode(){
+  const R = estado.resp;
+  if (!R) return;
+  const T = colores();
+  const lx = R.ws.map(Math.log10);
+  const xa = lx[0], xb = lx[lx.length - 1];
+  const dB = R.dB.map(v => Math.max(v, -150));
+  const M = estado.mar;
+  const ym = rangoNice(Math.min(...dB), Math.max(...dB));
+  const yf = rangoNice(Math.min(...R.fase), Math.max(...R.fase));
+  const vLin = [
+    ...M.cg.map(p => ({ x: Math.log10(p.w), texto: "ωcg=" + fmt(p.w), color: T.curva })),
+    ...M.cf.map(p => ({ x: Math.log10(p.w), texto: "ωcf=" + fmt(p.w), color: T.curva2 }))
+  ];
+  const ptsMag = M.cg.map(p => ({ x: Math.log10(p.w), y: 0, texto: "MF=" + fmt(p.mf) + "°", color: T.curva }));
+  const ptsFase = M.cf.map(p => ({ x: Math.log10(p.w), y: interp(R.ws, R.fase, p.w), texto: "MG=" + fmt(p.mg) + " dB", color: T.curva2 }));
+  const hFase = [180, -180, -540, -900].filter(v => v >= yf[0] && v <= yf[1]);
+
+  const cM = preparar("c-mag", 230);
+  const pM = panelBode(cM, ym[0], ym[1], dB, {
+    xa, xb, lx, etiqueta: "Magnitud (dB)", color: T.curva, hLineas: [0],
+    vLineas: vLin, puntos: ptsMag, cursor: estado.cursor
+  });
+  const cF = preparar("c-fase", 230);
+  panelBode(cF, yf[0], yf[1], R.fase, {
+    xa, xb, lx, etiqueta: "Fase (°)", color: T.curva, hLineas: hFase, ultimo: true,
+    vLineas: vLin, puntos: ptsFase, cursor: estado.cursor
+  });
+  estado.geomB = { x0: pM.x0, x1: pM.x1, xa, xb };
+}
+
+function dibujarPolar(){
+  const R = estado.resp;
+  if (!R) return;
+  const T = colores();
+  const L = preparar("c-polar", null);
+  const { ctx, w, h } = L;
+  const mods = R.G.map(cabs).filter(isFinite).sort((a, b) => a - b);
+  const p85 = mods[Math.floor(mods.length * 0.85)] || 1;
+  const Rm = Math.max(1.3, p85 * 1.1);
+  const cx = w / 2, cy = h / 2;
+  const esc = (Math.min(w, h) / 2 - 22) / Rm;
+  const X = re => cx + re * esc, Y = im => cy - im * esc;
+  estado.geomP = { cx, cy, esc };
+  ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px system-ui, sans-serif";
+  /* círculos de referencia */
+  ctx.strokeStyle = T.grilla; ctx.lineWidth = 1;
+  for (const r of marcas(0, Rm, 4)){
+    if (r <= 0) continue;
+    ctx.beginPath(); ctx.arc(cx, cy, r * esc, 0, 2 * PI); ctx.stroke();
+  }
+  /* ejes */
+  ctx.strokeStyle = T.suave;
+  ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
+  ctx.fillStyle = T.suave; ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.fillText("Re", w - 22, cy + 4);
+  ctx.fillText("Im", cx + 4, 4);
+  /* círculo unitario y punto −1 */
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = T.suave;
+  ctx.beginPath(); ctx.arc(cx, cy, esc, 0, 2 * PI); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = T.mal; ctx.lineWidth = 2;
+  const mx = X(-1), my = Y(0);
+  ctx.beginPath(); ctx.moveTo(mx - 6, my - 6); ctx.lineTo(mx + 6, my + 6);
+  ctx.moveTo(mx - 6, my + 6); ctx.lineTo(mx + 6, my - 6); ctx.stroke();
+  ctx.fillStyle = T.mal; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+  ctx.fillText("−1", mx, my - 8);
+  /* curva */
+  const trazar = (signo, color, alpha) => {
+    ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = 2;
+    ctx.beginPath();
+    let pen = false;
+    for (const g of R.G){
+      if (!isFinite(g.re) || !isFinite(g.im)){ pen = false; continue; }
+      const x = X(g.re), y = Y(signo * g.im);
+      if (pen) ctx.lineTo(x, y); else { ctx.moveTo(x, y); pen = true; }
+    }
+    ctx.stroke(); ctx.globalAlpha = 1;
+  };
+  trazar(1, T.curva, 1);
+  if ($("espejo").checked) trazar(-1, T.curva2, 0.5);
+  /* marcas de cruce */
+  const punto = (g, texto, color) => {
+    const x = X(g.re), y = Y(g.im);
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, 4, 0, 2 * PI); ctx.fill();
+    ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.fillText(texto, x + 6, y - 4);
+  };
+  for (const p of estado.mar.cg){
+    const i = nearestIdx(R.ws, p.w);
+    punto(R.G[i], "ωcg=" + fmt(p.w), T.curva);
+  }
+  for (const p of estado.mar.cf){
+    const i = nearestIdx(R.ws, p.w);
+    punto(R.G[i], "ωcf=" + fmt(p.w), T.curva2);
+  }
+  /* cursor */
+  if (estado.cursorP != null){
+    const g = R.G[estado.cursorP];
+    ctx.strokeStyle = T.texto; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(X(g.re), Y(g.im), 6, 0, 2 * PI); ctx.stroke();
+  }
+}
+function nearestIdx(ws, w){
+  let lo = 0, hi = ws.length - 1;
+  while (hi - lo > 1){ const m = (lo + hi) >> 1; if (ws[m] <= w) lo = m; else hi = m; }
+  return (Math.abs(Math.log(ws[lo] / w)) < Math.abs(Math.log(ws[hi] / w))) ? lo : hi;
+}
+
+function dibujarTodo(){
+  if (!estado.resp) return;
+  dibujarBode();
+  dibujarPolar();
+}
+
+function lectura(texto){ $("lectura").textContent = texto; }
+
+function ratonBode(ev){
+  const R = estado.resp, g = estado.geomB;
+  if (!R || !g) return;
+  const r = ev.currentTarget.getBoundingClientRect();
+  const px = ev.clientX - r.left;
+  const lv = g.xa + (px - g.x0) / (g.x1 - g.x0) * (g.xb - g.xa);
+  if (px < g.x0 || px > g.x1){ return; }
+  const i = nearestIdx(R.ws, Math.pow(10, lv));
+  estado.cursor = i;
+  dibujarBode();
+  lectura(`ω = ${fmt(R.ws[i])} rad/s · |G| = ${fmt(R.dB[i])} dB · ∠G = ${fmt(R.fase[i])}°`);
+}
+function ratonPolar(ev){
+  const R = estado.resp, g = estado.geomP;
+  if (!R || !g) return;
+  const r = $("c-polar").getBoundingClientRect();
+  const px = ev.clientX - r.left, py = ev.clientY - r.top;
+  let best = -1, bd = Infinity;
+  for (let i = 0; i < R.G.length; i++){
+    const q = R.G[i];
+    const x = g.cx + q.re * g.esc, y = g.cy - q.im * g.esc;
+    const d = (x - px) ** 2 + (y - py) ** 2;
+    if (d < bd){ bd = d; best = i; }
+  }
+  if (bd < 400){
+    estado.cursorP = best;
+    dibujarPolar();
+    lectura(`ω = ${fmt(R.ws[best])} rad/s · G(jω) = ${fmtComplejo(R.G[best])} · |G| = ${fmt(cabs(R.G[best]))}`);
+  }
+}
+
+/* ---------- acciones de la herramienta ---------- */
+function calcular(){
+  try{
+    const tf = leerTF();
+    estado.tf = tf;
+    estado.resp = calcularRespuesta(tf);
+    estado.mar = margenes(tf);
+    estado.est = estabilidad(tf);
+    estado.cursor = null; estado.cursorP = null;
+    $("tf-texto").innerHTML = tfHTML(tf, false);
+    $("err").hidden = true;
+    dibujarTodo();
+    mostrarMargenes();
+    lectura("Pasá el mouse por el gráfico para leer valores.");
+  } catch (e){
+    $("err").textContent = e.message;
+    $("err").hidden = false;
+  }
+}
+function mostrarK(){
+  try{
+    const tf = leerTF();
+    const mf = parseNumero($("mf-obj").value);
+    const sols = solverK(tf, mf);
+    if (!sols.length){
+      $("resultado-k").innerHTML = `<p class="mal">Sin solución.</p>
+        <p class="ayuda">Con este G(s), ninguna frecuencia da una fase de −180° + ${fmt(mf)}° (módulo 360°), así que no hay K que cumpla ese margen.</p>`;
+      return;
+    }
+    let html = "";
+    for (const s of sols){
+      const M = margenes({ ...tf, K: s.K });
+      html += `<table class="tab">
+        <tr><th>ω<sub>cg</sub></th><td>${fmt(s.w)} rad/s</td></tr>
+        <tr><th>K</th><td><b>${fmt(s.K)}</b></td></tr>
+        <tr><th>ω<sub>cf</sub></th><td>${M.cf.length ? M.cf.map(p => fmt(p.w) + " rad/s").join(", ") : "no hay"}</td></tr>
+        <tr><th>MG</th><td>${M.mgCrit === Infinity ? "∞" : fmt(M.mgCrit) + " dB"}</td></tr>
+      </table>`;
+    }
+    $("resultado-k").innerHTML = html;
+  } catch (e){
+    $("resultado-k").innerHTML = `<p class="error">${e.message}</p>`;
+  }
+}
+function cambiarModo(){
+  const cp = $("modo").value === "cp";
+  $("entrada-poli").hidden = cp;
+  $("entrada-cp").hidden = !cp;
+}
+function cargarEnFormulario(e){
+  if (e.ceros){
+    $("modo").value = "cp";
+    $("ceros").value = e.ceros.join("; ");
+    $("polos").value = e.polos.join("; ");
+  } else {
+    $("modo").value = "poli";
+    $("num").value = e.num.map(v => String(v).replace(".", ",")).join(" ");
+    $("den").value = e.den.map(v => String(v).replace(".", ",")).join(" ");
+  }
+  $("K").value = String(e.K ?? 1).replace(".", ",");
+  if (e.mfObj != null) $("mf-obj").value = String(e.mfObj);
+  cambiarModo();
+}
+function activarTab(nombre){
+  document.querySelectorAll("nav.pestanas button").forEach(b => b.classList.toggle("activa", b.dataset.tab === nombre));
+  document.querySelectorAll(".panel-tab").forEach(s => s.classList.toggle("activo", s.id === nombre));
+  if (nombre === "herramienta") requestAnimationFrame(dibujarTodo);
+}
+
+/* ---------- ejercicios ---------- */
+const EJ_CERO_POLO = [
+  { ceros: ["-1+3j", "-1-3j", "-6"], polos: ["6", "2", "-5", "-7", "-10"] },
+  { ceros: ["-7+2j", "-7-2j", "6"], polos: ["-1", "-3", "-2,5", "2,5", "4"] },
+  { ceros: ["-1", "-4", "6"], polos: ["-6-j", "-6+j", "-2", "5", "-6"] },
+  { ceros: ["0", "2"], polos: ["-1", "-2,5+3j", "-2,5-3j"] },
+  { ceros: ["-5+7j", "-5-7j", "6", "-5"], polos: ["-8-3j", "-8+3j", "2", "-2", "-6"] },
+  { ceros: ["-4-7j", "-4+7j", "-7"], polos: ["1-2j", "1+2j", "0", "-3", "-6"] }
+];
+const EJ_CARACTERISTICA = [
+  { num: [1, 12, 30, -36, -160], den: [1, 26, 196, 216, -1440, 0] },
+  { num: [1, 10, 76, 344, -1088], den: [1, 22, 184, 696, 263, -5166] },
+  { num: [1, -1, -13, 41, 52], den: [1, 20, 151, 500, 600, 0] },
+  { num: [1, 11, 57, 203], den: [1, 10, -100, -1000, -576, 5760] },
+  { num: [1, 15, 206.8, -222.8], den: [1, 0, -35, 110, -276, -2520] },
+  { num: [1, -2, -15, 0], den: [1, 14, 105, 432, 540, 0] }
+];
+const EJ_22 = [
+  [2.7, 2, 38], [3.6, 2, 48], [8.6, 4, 54], [4.87, 4, 56], [2.65, 6, 46], [1.73, 6, 24],
+  [2.5, 2, 26], [2.8, 4, 31], [3.9, 4, 26], [2.2, 2, 51], [2.96, 6, 35], [3.7, 6, 88]
+];
+
+const EJERCICIOS = [
+  /* 2.1: lectura de Bode (las curvas están en la guía; acá la función para comparar) */
+  { id: "21-1", grupo: "Guía 4 · 2.1 · Bode", titulo: "2.1 · Diagrama 1", enunciado: "Leé el diagrama de Bode de la guía y completá los valores.",
+    num: [25], den: [1, 4, 25], K: 1, pregs: ["mg", "mf", "wcg", "wcf", "estab"] },
+  { id: "21-2", grupo: "Guía 4 · 2.1 · Bode", titulo: "2.1 · Diagrama 2", enunciado: "Leé el diagrama de Bode de la guía y completá los valores.",
+    num: [9, 1.8, 9], den: [1, 1.2, 9, 0], K: 1, pregs: ["mg", "mf", "wcg", "wcf", "estab"] },
+  { id: "21-3", grupo: "Guía 4 · 2.1 · Bode", titulo: "2.1 · Diagrama 3", enunciado: "Leé el diagrama de Bode de la guía y completá los valores.",
+    num: [1], den: [1, 0.8, 1], K: 1, pregs: ["mg", "mf", "wcg", "wcf", "estab"] },
+  { id: "21-4", grupo: "Guía 4 · 2.1 · Bode", titulo: "2.1 · Diagrama 4", enunciado: "Leé el diagrama de Bode de la guía y completá los valores.",
+    num: [1], den: [1, 1, 0], K: 1, pregs: ["mg", "mf", "wcg", "wcf", "estab"] },
+  { id: "21-5", grupo: "Guía 4 · 2.1 · Bode", titulo: "2.1 · Diagrama 5", enunciado: "Leé el diagrama de Bode de la guía y completá los valores.",
+    num: [20, 20], den: [1, 7, 20, 50, 0], K: 1, pregs: ["mg", "mf", "wcg", "wcf", "estab"] },
+
+  ...EJ_22.map((v, i) => {
+    const [a, n, mf] = v;
+    const den = [1, ...new Array(n).fill(0)];
+    return { id: "22-" + (i + 1), grupo: "Guía 4 · 2.2 · Calcular K", titulo: `2.2 · ejercicio ${i + 1}`,
+      enunciado: `G(s) = K(s + ${String(a).replace(".", ",")}) / s<sup>${n}</sup>, H(s) = 1, margen de fase = ${mf}°.`,
+      num: [1, a], den, K: 1, mfObj: mf, pregs: ["wcg", "K", "wcf", "mg"],
+      nota: "Si ningún K cumple ese margen de fase con este G(s), la respuesta es «sin solución»." };
+  }),
+
+  ...EJ_CARACTERISTICA.map((e, i) => ({ id: "31-" + (i + 1), grupo: "Guía 4 · 3.1 · Ecuación característica",
+    titulo: `3.1 · ejercicio ${i + 1}`, enunciado: "Lazo abierto G(s) = N(s)/D(s) con K = 1 (1 + K·G = 0).",
+    num: e.num, den: e.den, K: 1, pregs: ["mf", "mg", "wcg", "wcf", "estab"] })),
+
+  ...EJ_CERO_POLO.map((e, i) => ({ id: "32-" + (i + 1), grupo: "Guía 4 · 3.2 · Ceros y polos",
+    titulo: `3.2 · ejercicio ${i + 1}`, enunciado: "Lazo abierto con los ceros y polos indicados, K = 1.",
+    ceros: e.ceros, polos: e.polos, K: 1, pregs: ["mf", "mg", "wcg", "wcf", "estab"] })),
+
+  { id: "ej-pdf", grupo: "Ejemplos", titulo: "PDF · k(s+2,7)/s², MF = 28°",
+    enunciado: "G(s) = k(s + 2,7)/s², H(s) = 1, margen de fase de 28°.",
+    num: [1, 2.7], den: [1, 0, 0], K: 1, mfObj: 28, pregs: ["wcg", "K", "wcf", "mg"],
+    nota: "En el PDF se obtiene k = 0,67 porque redondea ω<sub>cg</sub> a 1,44. Sin redondear, k = 0,674: dentro del 2 %." },
+  { id: "tut-1", grupo: "Ejemplos", titulo: "Tutorial MATLAB/SciLab · (s + 8,26)/s²",
+    enunciado: "G(s) = (s + 8,26)/s², H(s) = 1, K = 1.",
+    num: [1, 8.26], den: [1, 0, 0], K: 1, pregs: ["mf", "wcg", "wcf", "mg"],
+    nota: "El tutorial da MF = 19,7° y ω<sub>cg</sub> = 2,96 rad/s, y MG = ∞ porque no hay cruce de fase." },
+  { id: "tut-2", grupo: "Ejemplos", titulo: "Tutorial MATLAB/SciLab · (s² + 0,1s + 7,5)/(s⁴ + 0,12s³ + 9s²)",
+    enunciado: "G(s) = (s² + 0,1s + 7,5)/(s⁴ + 0,12s³ + 9s²), H(s) = 1, K = 1.",
+    num: [1, 0.1, 7.5], den: [1, 0.12, 9, 0, 0], K: 1, pregs: ["mg", "mf", "wcf", "wcg"],
+    nota: "Atención: el tutorial publica MG = −17,3 dB, MF = 40,6°, ω<sub>cf</sub> = 2,822 y ω<sub>cg</sub> = 1,8903 rad/s, pero esos valores no salen de la G(s) escrita. Con esa función, el cálculo (y una búsqueda por fuerza bruta) da ω<sub>cg</sub> ≈ 0,904 rad/s con MF ≈ 0° y no hay cruce de fase cercano a 2,8 rad/s." }
+];
+
+function exTF(e){
+  if (e.ceros){
+    return { K: 1,
+      num: polyDesdeRaices(e.ceros.map(parseComplejo)),
+      den: polyDesdeRaices(e.polos.map(parseComplejo)) };
+  }
+  return { K: e.K ?? 1, num: e.num.slice(), den: e.den.slice() };
+}
+/* valores que corresponden a cada pregunta del ejercicio */
+function valoresEjercicio(e){
+  const tf = exTF(e);
+  const v = {};
+  if (e.mfObj != null){
+    const sols = solverK(tf, e.mfObj);
+    if (sols.length){
+      const K = sols[0].K;
+      const M = margenes({ ...tf, K });
+      v.K = K;
+      v.wcg = sols[0].w;
+      v.wcf = M.cf.length ? M.cf[0].w : null;
+      v.mg = M.mgCrit;
+      v.mf = M.mfCrit;
+      v.estab = estabilidad({ ...tf, K }).clas;
+    } else {
+      v.K = null; v.wcg = null; v.wcf = null; v.mg = null; v.mf = null; v.estab = null;
+    }
+    return { tf, v };
+  }
+  const M = margenes(tf);
+  v.mf = M.mfCrit;
+  v.mg = M.mgCrit;
+  v.wcg = M.cg.length ? M.cg[0].w : null;
+  v.wcf = M.cf.length ? M.cf[0].w : null;
+  v.estab = estabilidad(tf).clas;
+  return { tf, v };
+}
+const ETIQUETA = {
+  mf: "Margen de fase MF (°)", mg: "Margen de ganancia MG (dB)", wcg: "ω cruce de ganancia (rad/s)",
+  wcf: "ω cruce de fase (rad/s)", K: "Valor de K", estab: "Estabilidad"
+};
+function filaPreg(p){
+  if (p === "estab"){
+    return `<div class="fila"><label for="ej-${p}">${ETIQUETA[p]}</label>
+      <select id="ej-${p}"><option value="">elegir</option><option value="estable">estable</option><option value="límite">límite</option><option value="inestable">inestable</option></select>
+      <span class="resultado" id="ej-r-${p}"></span></div>`;
+  }
+  return `<div class="fila"><label for="ej-${p}">${ETIQUETA[p]}</label>
+    <input id="ej-${p}" inputmode="decimal" placeholder="número o «no hay»">
+    <span class="resultado" id="ej-r-${p}"></span></div>`;
+}
+function correcto(p, texto, val){
+  const t = String(texto).trim().toLowerCase().replace(",", ".");
+  if (p === "estab") return t === val;
+  if (val === null) return /sin|no hay|ninguno|ninguna/.test(t);
+  if (val === Infinity) return /inf|∞|no hay|ninguno|ninguna/.test(t);
+  const v = Number(t);
+  if (t === "" || !isFinite(v)) return false;
+  const tol = p === "mf" ? 1 : p === "mg" ? 0.3 : Math.max(0.02 * Math.abs(val), 0.005);
+  return Math.abs(v - val) <= tol;
+}
+function mostrarVal(p, val){
+  if (p === "estab") return val ?? "—";
+  if (val === null) return "sin cruce";
+  if (val === Infinity) return "∞";
+  const u = p === "mf" ? "°" : p === "mg" ? " dB" : p === "wcg" || p === "wcf" ? " rad/s" : "";
+  return fmt(val) + u;
+}
+function renderEjercicio(){
+  const e = EJERCICIOS.find(x => x.id === $("ej-sel").value);
+  const { tf } = valoresEjercicio(e);
+  const conK = e.mfObj != null;
+  $("ej-cuerpo").innerHTML = `
+    <h2>${e.titulo}</h2>
+    <p>${e.enunciado}</p>
+    ${e.mfObj != null ? "" : `<p class="tf">${tfHTML(tf, false)}</p>`}
+    ${conK ? `<p class="tf">${tfHTML(tf, true)}</p>` : ""}
+    ${e.nota ? `<p class="ayuda">${e.nota}</p>` : ""}
+    <div class="preg">${e.pregs.map(filaPreg).join("")}</div>
+    <div class="botones">
+      <button class="btn" id="ej-ver">Verificar</button>
+      <button class="btn sec" id="ej-sol">Ver solución</button>
+      <button class="btn sec" id="ej-abrir">Abrir en la herramienta</button>
+    </div>
+    <div id="ej-res"></div>`;
+  $("ej-ver").onclick = () => verificarEjercicio(e);
+  $("ej-sol").onclick = () => verSolucion(e);
+  $("ej-abrir").onclick = () => {
+    cargarEnFormulario(e);
+    calcular();
+    activarTab("herramienta");
+  };
+}
+function verificarEjercicio(e){
+  const { v } = valoresEjercicio(e);
+  let ok = 0;
+  for (const p of e.pregs){
+    const el = $("ej-" + p);
+    const c = correcto(p, el.value, v[p]);
+    if (c) ok++;
+    $("ej-r-" + p).innerHTML = (c ? `<span class="ok">✓</span>` : `<span class="mal">✗</span>`) + ` valor: <b>${mostrarVal(p, v[p])}</b>`;
+  }
+  $("ej-res").innerHTML = `<p><b>${ok} de ${e.pregs.length}</b> correctas.</p>`;
+}
+function verSolucion(e){
+  const { tf, v } = valoresEjercicio(e);
+  const M = margenes(tf);
+  const E = estabilidad(tf);
+  let html = `<h3>Solución</h3>`;
+  if (e.mfObj != null){
+    html += `<p class="ayuda">Fase: ∠G(jω<sub>cg</sub>) = −180° + ${fmt(e.mfObj)}° (módulo 360°) determina ω<sub>cg</sub>.
+      Después, K = 1/|G₀(jω<sub>cg</sub>)| con G₀ = N(s)/D(s) sin K.</p>`;
+    if (v.K === null) html += `<p class="mal">Sin solución: ninguna frecuencia cumple la fase pedida.</p>`;
+    else html += `<p>K = <b>${fmt(v.K)}</b>, ω<sub>cg</sub> = <b>${fmt(v.wcg)}</b> rad/s.</p>`;
+    if (v.K !== null){
+      html += htmlMargenes({ ...tf, K: v.K }, margenes({ ...tf, K: v.K }), estabilidad({ ...tf, K: v.K }));
+    }
+  } else {
+    html += htmlMargenes(tf, M, E);
+  }
+  $("ej-res").innerHTML = html;
+}
+
+/* ---------- inicio ---------- */
+function llenarSelects(){
+  const sel = $("ej-sel");
+  const grupos = [...new Set(EJERCICIOS.map(e => e.grupo))];
+  sel.innerHTML = grupos.map(g => `<optgroup label="${g}">${EJERCICIOS.filter(e => e.grupo === g)
+    .map(e => `<option value="${e.id}">${e.titulo}</option>`).join("")}</optgroup>`).join("");
+  const ej = $("ejemplo");
+  ej.innerHTML = `<option value="">—</option>` + grupos.map(g => `<optgroup label="${g}">${EJERCICIOS.filter(e => e.grupo === g)
+    .map(e => `<option value="${e.id}">${e.titulo}</option>`).join("")}</optgroup>`).join("");
+}
+function iniciar(){
+  llenarSelects();
+  document.querySelectorAll("nav.pestanas button").forEach(b => b.onclick = () => activarTab(b.dataset.tab));
+  document.querySelectorAll("[data-vista]").forEach(b => b.onclick = () => {
+    document.querySelectorAll("[data-vista]").forEach(x => x.classList.toggle("activa", x === b));
+    $("vista-bode").hidden = b.dataset.vista !== "bode";
+    $("vista-polar").hidden = b.dataset.vista !== "polar";
+    requestAnimationFrame(dibujarTodo);
+  });
+  $("modo").onchange = cambiarModo;
+  $("btn-calc").onclick = calcular;
+  $("btn-k").onclick = mostrarK;
+  $("ejemplo").onchange = () => {
+    const e = EJERCICIOS.find(x => x.id === $("ejemplo").value);
+    if (!e) return;
+    cargarEnFormulario(e);
+    calcular();
+  };
+  $("espejo").onchange = dibujarPolar;
+  $("ej-sel").onchange = renderEjercicio;
+  for (const id of ["c-mag", "c-fase"]){
+    const c = $(id);
+    c.onmousemove = ratonBode;
+    c.onmouseleave = () => { estado.cursor = null; dibujarBode(); lectura("Pasá el mouse por el gráfico para leer valores."); };
+  }
+  const cp = $("c-polar");
+  cp.onmousemove = ratonPolar;
+  cp.onmouseleave = () => { estado.cursorP = null; dibujarPolar(); };
+  window.addEventListener("resize", () => requestAnimationFrame(dibujarTodo));
+
+  /* ejemplo inicial: el del PDF */
+  cargarEnFormulario(EJERCICIOS.find(x => x.id === "ej-pdf"));
+  cambiarModo();
+  calcular();
+  renderEjercicio();
+  $("ej-sel").value = "21-1";
+  renderEjercicio();
+}
+document.addEventListener("DOMContentLoaded", iniciar);
+</script>
+
+</body>
+</html>
