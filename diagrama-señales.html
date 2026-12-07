@@ -152,6 +152,10 @@ svg#canvas.mode-connect{cursor:crosshair}
 input:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
 .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
 #status .warn{color:var(--warn)}
+#status .atajos{display:flex;gap:8px;align-items:center;white-space:nowrap;color:var(--ink-2)}
+#status .atajos [data-modo],#status .atajos [data-add]{cursor:pointer;padding:1px 5px;border-radius:5px}
+#status .atajos .act{background:var(--accent);color:#fff}
+#status .atajos .act kbd{color:var(--ink)}
 /* ---------- ventana del análisis ---------- */
 .modal{max-width:820px;max-height:86vh}
 #ov-io .modal{max-width:560px}
@@ -190,6 +194,7 @@ svg#canvas{--c-nodo:#101418;--c-rama:#101418;--c-texto:#101418;--c-fondo:#ffffff
 .r-linea{fill:none;stroke:var(--c-rama);stroke-width:1.6;stroke-linecap:round}
 .r-hit{fill:none;stroke:transparent;stroke-width:16;cursor:pointer}
 .r-punta{fill:var(--c-rama);stroke:none}
+.r-punteada{stroke-dasharray:6 4}
 .r-lab{font-family:var(--draw);fill:var(--c-texto);text-anchor:middle;dominant-baseline:central;
   pointer-events:none;user-select:none;font-size:13px}
 .r-lab-bg{fill:var(--c-fondo)}
@@ -197,7 +202,7 @@ svg#canvas{--c-nodo:#101418;--c-rama:#101418;--c-texto:#101418;--c-fondo:#ffffff
 .sel .n-dot,.sel .n-io{fill:var(--accent);stroke:var(--accent)}
 .sel .r-linea{stroke:var(--accent)}
 .sel .r-punta{fill:var(--accent)}
-.resalte .r-linea{stroke:var(--accent);stroke-width:3}
+.resalte .r-linea{stroke:var(--accent);stroke-width:3!important}
 .resalte .r-punta{fill:var(--accent)}
 </style>
 </head>
@@ -309,12 +314,12 @@ svg#canvas{--c-nodo:#101418;--c-rama:#101418;--c-texto:#101418;--c-fondo:#ffffff
   <span><span class="k">Ramas</span> <span id="st-r">0</span></span>
   <span><span class="k">Selección</span> <span id="st-s">—</span></span>
   <span id="st-warn"></span>
-  <span style="display:flex; gap:8px; align-items:center; margin-left:8px; color:var(--ink-2);">
+  <span class="atajos" id="atajos" style="margin-left:8px">
     <span class="k">Atajos:</span>
-    <span><kbd>N</kbd> Nodo</span>
-    <span><kbd>C</kbd> Conectar</span>
-    <span><kbd>V</kbd> Selección</span>
-    <span><kbd>X</kbd> Múltiple</span>
+    <span data-add="nodo"><kbd>N</kbd> Nodo</span>
+    <span data-modo="connect"><kbd>C</kbd> Conectar</span>
+    <span data-modo="select"><kbd>V</kbd> Selección</span>
+    <span data-modo="multi"><kbd>X</kbd> Múltiple</span>
     <span><kbd>Ctrl+D</kbd> Duplicar</span>
     <span><kbd>A</kbd> Análisis</span>
     <span><kbd>Supr</kbd> Borrar</span>
@@ -858,7 +863,14 @@ function depurarNodos(lista) {
 function depurarRamas(lista, nodos) {
   const ids = new Set(nodos.map(n => n.id));
   return (Array.isArray(lista) ? lista : []).filter(r => esObj(r) && ids.has(r.de) && ids.has(r.a))
-    .map(r => { r.curva = num(r.curva, 0); return r; });
+    .map(r => {
+      r.curva = num(r.curva, 0);
+      if (r.dashed !== true) delete r.dashed;
+      const w = num(r.width, undefined);
+      if (w === undefined) delete r.width; else r.width = Math.min(6, Math.max(0.6, w));
+      if (r.arrow !== false) delete r.arrow;
+      return r;
+    });
 }
 function cargarDoc(d, desdeArchivo) {
   S.nodos = depurarNodos(d.nodos); S.ramas = Array.isArray(d.ramas) ? d.ramas.filter(esObj) : [];
@@ -1053,9 +1065,11 @@ function renderRama(r) {
   const c = curvaDe(r); if (!c) return;
   const g = el("g", { class: "rama" + (S.selR.includes(r.id) ? " sel" : ""), "data-rid": r.id }, gRamas);
   el("path", { class: "r-hit", d: c.d }, g);
-  el("path", { class: "r-linea", d: c.d }, g);
-  el("path", { class: "r-punta", transform: `translate(${c.px},${c.py}) rotate(${c.ang})`,
-    d: "M -5.5 -4 L 5 0 L -5.5 4 Z" }, g);
+  const linea = el("path", { class: "r-linea" + (r.dashed ? " r-punteada" : ""), d: c.d }, g);
+  if (r.width) linea.style.strokeWidth = String(r.width);
+  if (r.arrow !== false)
+    el("path", { class: "r-punta", transform: `translate(${c.px},${c.py}) rotate(${c.ang})`,
+      d: "M -5.5 -4 L 5 0 L -5.5 4 Z" }, g);
   if (r.g !== "" && r.g != null) {
     const an = anchoTexto(r.g);
     el("rect", { class: "r-lab-bg", x: c.lx - an / 2, y: c.ly - 9, width: an, height: 18, rx: 3 }, g);
@@ -1720,10 +1734,18 @@ function renderInspector() {
         <select id="r-de">${opcionesNodo(r.de)}</select></div></div>
       <div class="row"><label>Hasta</label><div class="fill">
         <select id="r-a">${opcionesNodo(r.a)}</select></div></div>
+      <div class="row"><label>Trazo</label><div class="fill">
+        <select id="r-trazo">${opciones({ solid: "Continuo", dashed: "Punteado" }, r.dashed ? "dashed" : "solid")}</select></div></div>
+      <div class="row"><label>Punta</label><div class="fill">
+        <select id="r-punta">${opciones({ "1": "Con flecha", "0": "Sin flecha" }, r.arrow === false ? "0" : "1")}</select></div></div>
+      <div class="row"><label>Grosor</label><div class="fill">
+        <input type="number" id="r-grosor" step="0.2" min="0.6" max="6" value="${r.width || 1.6}"></div></div>
       <div class="iconbar" style="margin-top:10px">
         <button class="btn" id="r-invertir">Invertir sentido</button>
         <button class="btn" id="r-espejo">Arquear al otro lado</button>
         <button class="btn" id="r-auto">Acomodar sola</button></div>
+      <div class="iconbar" style="margin-top:6px">
+        <button class="btn" id="r-split" style="width:100%">Insertar bifurcación</button></div>
       <div class="hint" style="margin-top:8px">La transmitancia multiplica a la variable del nodo del
         que sale. Con <b>_</b> escribís subíndices: <b>G_1</b> se dibuja G₁.</div></div>`;
   }
@@ -1782,6 +1804,7 @@ function wireInspector(nsel, rsel) {
   const live = (id, fn) => enVivo(id, fn, true);
   live("r-g", v => rsel.forEach(r => r.g = v));
   live("r-curva", v => rsel.forEach(r => { r.curva = +v || 0; r.curvaFija = true; }));
+  live("r-grosor", v => rsel.forEach(r => r.width = Math.min(6, Math.max(0.6, +v || 1.6))));
   live("n-nombre", v => nsel.forEach(n => n.nombre = v));
   live("n-x", v => nsel.forEach(n => n.x = +v));
   live("n-y", v => nsel.forEach(n => n.y = +v));
@@ -1800,10 +1823,32 @@ function wireInspector(nsel, rsel) {
   alClic("r-invertir", () => rsel.forEach(r => { const t = r.de; r.de = r.a; r.a = t; r.curva = -r.curva; }));
   alClic("r-espejo", () => rsel.forEach(r => { r.curva = -r.curva || -ARCO_BASE; r.curvaFija = true; }));
   alClic("r-auto", () => rsel.forEach(r => delete r.curvaFija));
+  const tz = document.getElementById("r-trazo");
+  if (tz) tz.onchange = () => { rsel.forEach(r => { if (tz.value === "dashed") r.dashed = true; else delete r.dashed; }); commit(); render(); };
+  const pu = document.getElementById("r-punta");
+  if (pu) pu.onchange = () => { rsel.forEach(r => { if (pu.value === "0") r.arrow = false; else delete r.arrow; }); commit(); render(); };
+  if (rsel.length) alClic("r-split", () => dividirRama(rsel[0]));
   alClic("n-auto", () => nsel.forEach(n => S.ramas.push(nuevaRama(n.id, n.id))));
   if ($("#n-dup")) $("#n-dup").onclick = duplicar;
   const m = document.getElementById("b-mason2");
   if (m) m.onclick = mostrarMason;
+}
+/* Insertar bifurcación: parte la rama en dos por su punto medio, con un nodo nuevo ahí.
+   La primera mitad conserva la transmitancia; la segunda queda con g = 1 para que la
+   ganancia no se cuente dos veces. Trazo, grosor y punta pasan a las dos mitades. */
+function dividirRama(r) {
+  if (r.de === r.a) { toast("Un autolazo no se puede dividir"); return; }
+  const c = curvaDe(r); if (!c) return;
+  const nn = nuevoNodo(snapV(c.px), snapV(c.py));
+  const estilo = {};
+  if (r.dashed) estilo.dashed = true;
+  if (r.width) estilo.width = r.width;
+  if (r.arrow === false) estilo.arrow = false;
+  const destino = r.a;
+  S.nodos.push(nn);
+  r.a = nn.id; r.curva = 0; delete r.curvaFija;
+  S.ramas.push(nuevaRama(nn.id, destino, Object.assign({}, estilo, { g: "1" })));
+  S.sel = [nn.id]; S.selR = [];
 }
 /* ======================= exportar =======================
    El SVG lleva un <style> propio con los colores fijos: no depende de la página. */
@@ -1817,7 +1862,7 @@ function buildExportSVG() {
     .n-name{font-family:Arial,Helvetica,sans-serif;fill:#101418;text-anchor:middle;dominant-baseline:central;font-size:13px}
     .n-rol{font-family:monospace;fill:#93a0ae;text-anchor:middle;dominant-baseline:central;font-size:8.5px}
     .r-linea{fill:none;stroke:#101418;stroke-width:1.6;stroke-linecap:round}
-    .r-punta{fill:#101418}.io-stub{stroke:#101418;stroke-width:1.6;fill:none}
+    .r-punta{fill:#101418}.r-punteada{stroke-dasharray:6 4}.io-stub{stroke:#101418;stroke-width:1.6;fill:none}
     .r-lab{font-family:Arial,Helvetica,sans-serif;fill:#101418;text-anchor:middle;dominant-baseline:central;font-size:13px}
     .r-lab-bg{fill:#fff}`;
   s.appendChild(st);
@@ -1948,6 +1993,7 @@ const idDeNodo = (t) => { const g = t.closest ? t.closest("[data-id]") : null; r
 const idDeRama = (t) => { const g = t.closest ? t.closest("[data-rid]") : null; return g && g.getAttribute("data-rid"); };
 
 function setModo(m) {
+  setPendiente(null);
   modo = m;
   svg.classList.toggle("mode-connect", m === "connect");
   $("#m-select").classList.toggle("on", m === "select");
@@ -1955,6 +2001,7 @@ function setModo(m) {
   $("#m-connect").classList.toggle("on", m === "connect");
   $("#st-hint").textContent = m === "connect" ? "Arrastrá de un nodo a otro para dibujar la rama"
     : m === "multi" ? "Cada clic suma o saca de la selección · arrastrá en el fondo para encerrar varios" : "";
+  pintarAtajos();
 }
 /* En selección múltiple cada clic suma o saca, igual que si tuvieras Shift apretado */
 const sumandoALaSeleccion = (ev) => ev.shiftKey || modo === "multi";
@@ -1962,6 +2009,14 @@ function setPendiente(t) {
   pendiente = t;
   document.querySelectorAll(".ptool").forEach(b => b.classList.toggle("on", b.dataset.add === t));
   $("#st-hint").textContent = t ? "Hacé clic en la hoja para poner el nodo · Esc cancela" : "";
+  pintarAtajos();
+}
+/* Los chips del pie marcan el modo o la herramienta activa, y nada más */
+function pintarAtajos() {
+  document.querySelectorAll("#atajos [data-modo]").forEach(e =>
+    e.classList.toggle("act", !pendiente && modo === e.dataset.modo));
+  document.querySelectorAll("#atajos [data-add]").forEach(e =>
+    e.classList.toggle("act", e.dataset.add === pendiente));
 }
 /* ---- doble clic: el nombre del nodo o la transmitancia de la rama, sobre la hoja ---- */
 svg.addEventListener("dblclick", ev => {
@@ -2199,6 +2254,10 @@ $("#b-clear").onclick = () => {
 };
 document.querySelectorAll(".ptool").forEach(b =>
   b.onclick = () => setPendiente(pendiente === b.dataset.add ? null : b.dataset.add));
+document.querySelectorAll("#atajos [data-modo]").forEach(e =>
+  e.onclick = () => setModo(e.dataset.modo === "multi" && modo === "multi" ? "select" : e.dataset.modo));
+document.querySelectorAll("#atajos [data-add]").forEach(e =>
+  e.onclick = () => setPendiente(pendiente === e.dataset.add ? null : e.dataset.add));
 /* Los atajos de una letra de esta herramienta (los comunes están en comun/teclado.js) */
 function teclaPropia(k) {
   if (k === "n") setPendiente("nodo");

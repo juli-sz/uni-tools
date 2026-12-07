@@ -109,6 +109,12 @@ kbd{font-family:var(--mono);background:var(--line-2);border:1px solid var(--line
 #status{display:flex;align-items:center;gap:16px;padding:5px 14px;background:var(--paper);
   border-top:1px solid var(--line);font-family:var(--mono);font-size:10.5px;color:#8a97a5}
 #status .k{color:var(--ink-2)}
+#status .atajos{display:flex;gap:6px;align-items:center;white-space:nowrap;color:var(--ink-2)}
+#status .atajos button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:1px 5px;border-radius:5px}
+#status .atajos button:hover{background:var(--line-2)}
+#status .atajos .act{background:var(--accent);color:#fff}
+#status .atajos .act kbd{color:var(--ink)}
+@media (max-width:1280px){#status .atajos{display:none}}
 #toast{position:absolute;bottom:16px;left:50%;transform:translateX(-50%) translateY(20px);
   background:var(--ink);color:#fff;font-size:12px;padding:8px 10px 8px 14px;border-radius:8px;
   display:flex;align-items:center;gap:8px;
@@ -217,6 +223,13 @@ svg#canvas{
 .wire.hi{stroke:var(--c-activo);stroke-width:2.2}
 .wire.sel{stroke:var(--accent);stroke-dasharray:6 3}
 .wire-hit{stroke:transparent;stroke-width:14;fill:none;cursor:pointer}
+/* tiradores de los tramos de un cable seleccionado: un tramo horizontal se sube y baja, uno vertical se corre de lado */
+.seg-handle-wrap.h{cursor:ns-resize}
+.seg-handle-wrap.v{cursor:ew-resize}
+.seg-handle{fill:var(--paper);stroke:var(--accent);stroke-width:1.5;pointer-events:none}
+.seg-handle-wrap:hover .seg-handle{fill:var(--accent)}
+svg#canvas.moviendo-tramo-h{cursor:ns-resize!important}
+svg#canvas.moviendo-tramo-v{cursor:ew-resize!important}
 .dot{fill:var(--c-cable)}.dot.hi{fill:var(--c-activo)}
 .m-label{font-family:var(--draw);fill:var(--c-borde);text-anchor:start;dominant-baseline:central;
   pointer-events:none;user-select:none}
@@ -368,13 +381,19 @@ svg#canvas{
   <span><span class="k">Cables</span> <span id="st-e">0</span></span>
   <span><span class="k">Selección</span> <span id="st-s">—</span></span>
   <span id="st-warn"></span>
-  <span style="display:flex;gap:8px;align-items:center;margin-left:8px;color:var(--ink-2)">
+  <span class="atajos" id="atajos">
     <span class="k">Atajos:</span>
-    <span><kbd>Ctrl+D</kbd> Duplicar</span>
-    <span><kbd>R</kbd> Girar</span>
-    <span><kbd>Supr</kbd> Borrar</span>
-    <span><kbd>F</kbd> Encuadrar</span>
-    <span><kbd>?</kbd> Ayuda</span>
+    <button data-add="and" title="Compuerta AND (tecla 1)"><kbd>1</kbd> AND</button>
+    <button data-add="or" title="Compuerta OR (tecla 2)"><kbd>2</kbd> OR</button>
+    <button data-add="not" title="Compuerta NOT (tecla 3)"><kbd>3</kbd> NOT</button>
+    <button data-add="in" title="Entrada (tecla I)"><kbd>I</kbd> Entrada</button>
+    <button data-add="out" title="Salida (tecla O)"><kbd>O</kbd> Salida</button>
+    <button data-accion="dup" title="Duplicar lo seleccionado"><kbd>Ctrl+D</kbd> Duplicar</button>
+    <button data-accion="rot" title="Girar la compuerta seleccionada 90°"><kbd>R</kbd> Girar</button>
+    <button data-accion="del" title="Borrar lo seleccionado"><kbd>Supr</kbd> Borrar</button>
+    <button data-accion="fit" title="Encuadrar la hoja"><kbd>F</kbd> Encuadrar</button>
+    <button data-accion="tabla" title="Tabla de verdad"><kbd>T</kbd> Tabla</button>
+    <button data-accion="ayuda" title="Ayuda"><kbd>?</kbd> Ayuda</button>
   </span>
   <span id="st-hint" style="margin-left:auto"></span>
 </div>
@@ -404,6 +423,7 @@ svg#canvas{
     <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicar</td></tr>
     <tr><td>Flechas</td><td>Mover un paso de grilla (<kbd>Shift</kbd> = 1 px)</td></tr>
     <tr><td><kbd>R</kbd></td><td>Gira la compuerta seleccionada 90° (con <kbd>Shift</kbd>, al revés). Los cables siguen atados a la misma pata y se rehacen solos</td></tr>
+    <tr><td>Cable seleccionado</td><td>Tirá de los cuadraditos de un tramo para correrlo a mano; «Ruta automática» lo suelta. El trazo (continuo, rayado o punteado) y el grosor se eligen en el panel</td></tr>
     <tr><td>Pantalla táctil</td><td>Un dedo en el fondo mueve la hoja; un dedo sobre un elemento lo
       selecciona y lo arrastra; dos dedos hacen zoom</td></tr>
     <tr><td>Rueda / Espacio / <kbd>Ctrl</kbd>+clic</td><td>Mueve el lienzo (con el botón del medio, la barra espaciadora o <kbd>Ctrl</kbd> + clic izquierdo arrastrando) · <kbd>Ctrl</kbd>+rueda hace zoom · <kbd>Shift</kbd>+rueda a lo ancho</td></tr>
@@ -1499,7 +1519,8 @@ function proximaLetra() {
    Lo que se guarda en el JSON, viaja adentro del SVG y entra al historial. */
 /* El circuito entero, tal como se guarda en el JSON y como viaja adentro del SVG */
 const docDatos = () => ({ version: VERSION_DOC, nombre: limpiarNombre(S.nombre), nodes: S.nodes,
-  wires: S.wires.map(w => ({ id: w.id, from: w.from, to: w.to, variant: w.variant, color: w.color })),
+  wires: S.wires.map(w => ({ id: w.id, from: w.from, to: w.to, variant: w.variant, color: w.color,
+    trazo: w.trazo, grosor: w.grosor, manual: w.manual })),
   tema: S.tema, hoja: S.hoja });
 function restore(js) {
   const d = JSON.parse(js);
@@ -1540,6 +1561,13 @@ function cargarDoc(d, desdeArchivo) {
   S.wires = (Array.isArray(d.wires) ? d.wires : []).filter(esObj).map(w => {
     w = Object.assign({ variant: 0 }, w);
     if (w.color !== undefined) { w.color = soloColores(w.color); if (!w.color) delete w.color; }
+    if (!Object.prototype.hasOwnProperty.call(TRAZOS_CABLE, w.trazo) || w.trazo === "solid") delete w.trazo;
+    if (w.grosor !== undefined) w.grosor = Math.min(6, Math.max(.6, num(w.grosor, 1.8)));
+    if (w.manual !== undefined) {                    // la ruta a mano sólo se acepta si son números
+      const c = w.manual && w.manual.c;
+      if (Array.isArray(c) && c.length && c.every(v => typeof v === "number" && isFinite(v))) w.manual = { c: c.slice() };
+      else delete w.manual;
+    }
     return w;
   });
   S.tema = Object.assign({}, TEMA_DEF, soloColores(d.tema) || {});
@@ -1564,7 +1592,7 @@ function insertar(cop, desp) {
   });
   cop.wires.forEach(w => {
     const c = clonar(w);
-    c.id = uid("w"); c.from.id = map[w.from.id]; c.to.id = map[w.to.id]; c.variant = 0;
+    c.id = uid("w"); c.from.id = map[w.from.id]; c.to.id = map[w.to.id]; c.variant = 0; delete c.manual;
     delete c.pts;
     S.wires.push(c);
   });
@@ -1679,12 +1707,128 @@ function routeAll() {
       .map(n => agrandar(rectOf(n), 7));
     const keys = { from: w.from.id + ":" + (w.from.pin || "o"), to: w.to.id + ":" + w.to.pin };
     const cands = candidatos(A, pinDir(from, w.from.pin || "o0"), B, pinDir(to, w.to.pin), near, all);
-    w.pts = variante(rutasPorPuntaje(cands, obst, placed, keys, 10, [Rf, Rt]), w.variant);
+    const manual = aplicarManual(w, A, B, pinDir(from, w.from.pin || "o0"), pinDir(to, w.to.pin));
+    w.pts = manual || variante(rutasPorPuntaje(cands, obst, placed, keys, 10, [Rf, Rt]), w.variant);
     for (const sg of segsOf(w.pts)) placed.push({ seg: sg, keys });
   }
 }
 /* Vuelve a la ruta automática (la alternativa 0) */
-function rutaAuto(w) { w.variant = 0; }
+function rutaAuto(w) { w.variant = 0; delete w.manual; }
+/* ---- cables a mano ----
+   Igual que en el diagrama de bloques: un cable ortogonal es una sucesión de tramos que alternan
+   horizontal y vertical. Una línea es la y de un tramo horizontal o la x de uno vertical. La del
+   primer y el último tramo la fijan los pines; w.manual.c guarda sólo las del medio, en
+   coordenadas absolutas. Así el cable sigue valiendo si se mueven las compuertas. */
+const TRAZOS_CABLE = { solid: "Continuo", dashed: "Rayado", dotted: "Punteado" };
+const TRAMO_MIN = 12;                              // lo que sobresale el tramo pegado a un pin
+const TRAMO_PUNTA = 20;                            // lo que sale un tramo nuevo antes de doblar
+const dirsDe = (w) => ({ dA: pinDir(getNode(w.from.id), w.from.pin || "o0"), dB: pinDir(getNode(w.to.id), w.to.pin) });
+// ¿el tramo i es horizontal? Sale de la paridad, a partir del sentido del pin de salida
+const tramoHorizW = (dA, i) => (dA.x !== 0) === (i % 2 === 0);
+const guionesCable = (w) => {
+  const g = Math.max(.6, w.grosor || 1.8);
+  return w.trazo === "dashed" ? `${g * 5} ${g * 3.6}` : w.trazo === "dotted" ? `${g} ${g * 2.6}` : "";
+};
+function manualValido(w, dA, dB) {
+  const c = w.manual && w.manual.c;
+  if (!Array.isArray(c) || !c.length || c.some(v => typeof v !== "number" || !isFinite(v))) return false;
+  return tramoHorizW(dA, c.length + 1) === (dB.x !== 0);
+}
+// las líneas del medio no pueden hacer que el tramo pegado a un pin salga para atrás
+function acotarLinea(v, j, k, A, B, dA, dB) {
+  const eje = tramoHorizW(dA, j + 1) ? "y" : "x";  // la línea j+1 de la ruta (la 0 es la del pin de salida)
+  const ajustar = (P, d, x) => {
+    const s = d[eje];
+    if (!s) return x;
+    const min = P[eje] + s * TRAMO_MIN;
+    return s > 0 ? Math.max(x, min) : Math.min(x, min);
+  };
+  let r = v;
+  if (j === 0) r = ajustar(A, dA, r);
+  if (j === k - 1) r = ajustar(B, dB, r);
+  return r;
+}
+function aplicarManual(w, A, B, dA, dB) {
+  if (!manualValido(w, dA, dB)) return null;
+  const c = w.manual.c, k = c.length;
+  const lineas = c.map((v, j) => acotarLinea(v, j, k, A, B, dA, dB));
+  if (k === 1) {                                   // un solo tramo del medio: tiene que servir a los dos pines
+    const eje = tramoHorizW(dA, 1) ? "y" : "x";
+    const sirve = (P, d) => (lineas[0] - P[eje]) * d[eje] >= TRAMO_MIN - .01;
+    if (!sirve(A, dA) || !sirve(B, dB)) return null;
+  }
+  const todas = [dA.x !== 0 ? A.y : A.x].concat(lineas, [tramoHorizW(dA, k + 1) ? B.y : B.x]);
+  const pts = [{ x: A.x, y: A.y }];
+  for (let j = 1; j < todas.length; j++)           // el punto j es donde se cruzan las líneas j-1 y j
+    pts.push(tramoHorizW(dA, j) ? { x: todas[j - 1], y: todas[j] } : { x: todas[j], y: todas[j - 1] });
+  pts.push({ x: B.x, y: B.y });
+  return pts;                                      // sin cleanPts: la cuenta de tramos tiene que quedar fija
+}
+// un tirador en el medio de cada tramo de un cable seleccionado
+function renderTiradoresTramo() {
+  for (const id of S.selW) {
+    const w = getWire(id);
+    if (!w || !w.pts) continue;
+    for (let i = 0; i < w.pts.length - 1; i++) {
+      const a = w.pts[i], b = w.pts[i + 1];
+      if (Math.hypot(b.x - a.x, b.y - a.y) < 18) continue;     // muy cortito: no tiene tirador
+      const h = Math.abs(a.y - b.y) < .5, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      const g = el("g", { class: "seg-handle-wrap " + (h ? "h" : "v"), "data-seg-wid": w.id, "data-seg": i }, gOv);
+      el("rect", { x: mx - 11, y: my - 11, width: 22, height: 22, fill: "transparent" }, g);
+      el("rect", { class: "seg-handle", x: mx - (h ? 8 : 3.5), y: my - (h ? 3.5 : 8), width: h ? 16 : 7, height: h ? 7 : 16, rx: 3 }, g);
+    }
+  }
+}
+/* Arranca a correr el tramo i del cable: la línea que se mueve es la del propio tramo, y los
+   pines salen recto (si el tramo está pegado a uno, la línea nueva se aparta con una punta) */
+function empezarTramo(wid, i, pw) {
+  const w = getWire(wid);
+  if (!w || !w.pts || !(i >= 0) || i > w.pts.length - 2) return false;
+  const pts = w.pts, n = pts.length - 1;              // n tramos
+  const h = Math.abs(pts[i].y - pts[i + 1].y) < .5;
+  const { dA, dB } = dirsDe(w);
+  const coord = (j) => Math.abs(pts[j].y - pts[j + 1].y) < .5 ? pts[j].y : pts[j].x;   // la línea del tramo j
+  const medio = [];
+  for (let j = 1; j <= n - 2; j++) medio.push(coord(j));
+  const punta = (P, d) => d.x ? P.x + d.x * TRAMO_PUNTA : P.y + d.y * TRAMO_PUNTA;
+  const A = pts[0], B = pts[n];
+  let c = medio, idx = i - 1;
+  if (i === 0) {                                       // pegado al pin de salida
+    c = [punta(A, dA), coord(0)].concat(medio);
+    if (n === 1) c.push(punta(B, dB));                 // una recta: también hay que despegarse del destino
+    idx = 1;
+  } else if (i === n - 1) {                            // pegado al pin de llegada
+    c = medio.concat([coord(n - 1), punta(B, dB)]);
+    idx = medio.length;
+  }
+  drag = { kind: "tramo", wid, h, c, idx, orig: w.manual ? clonar(w.manual) : null,
+    c0: c[idx], p0: h ? pw.y : pw.x, moved: false };
+  svg.classList.add(h ? "moviendo-tramo-h" : "moviendo-tramo-v");
+  return true;
+}
+// el tramo que se corre con el puntero; la línea nueva se acota para que los pines sigan saliendo rectos
+function moverTramo(pw) {
+  const w = getWire(drag.wid);
+  if (!w || !w.pts) return;
+  const p = drag.h ? pw.y : pw.x;
+  if (!drag.moved && Math.abs(p - drag.p0) * S.zoom < 3) return;   // un clic no mueve nada
+  const { dA, dB } = dirsDe(w);
+  const A = w.pts[0], B = w.pts[w.pts.length - 1];
+  const v = acotarLinea(snapV(drag.c0 + (p - drag.p0)), drag.idx, drag.c.length, A, B, dA, dB);
+  if (!drag.moved && v === drag.c0) return;
+  if (drag.moved && w.manual && w.manual.c[drag.idx] === v) return;
+  drag.moved = true;
+  w.manual = { c: drag.c.slice() };
+  w.manual.c[drag.idx] = v;
+  render();
+}
+// si el gesto se cancela (un segundo dedo, un puntero cancelado), el cable vuelve a como estaba
+function restaurarTramo() {
+  svg.classList.remove("moviendo-tramo-h", "moviendo-tramo-v");
+  const w = drag && drag.kind === "tramo" ? getWire(drag.wid) : null;
+  if (!w) return;
+  if (drag.orig) w.manual = drag.orig; else delete w.manual;
+}
 /* Los puntos de unión van donde se separan dos cables de la misma salida */
 const junctionDots = () => puntosDeUnion(S.wires,
   (a, b) => a.from.id === b.from.id && (a.from.pin || "o") === (b.from.pin || "o"),
@@ -2010,7 +2154,13 @@ function renderWire(w) {
   const on = valorDe(w.from.id, idxSalida(w.from.pin || "o"));
   const g = el("g", { "data-wid": w.id, style: estiloColor(w.color) }, gWires);
   el("path", { class: "wire-hit", d: pathD(w.pts, 5) }, g);
-  el("path", { class: "wire" + (on ? " hi" : "") + (S.selW.includes(w.id) ? " sel" : ""), d: pathD(w.pts, 5) }, g);
+  // el grosor y el trazo a mano van en estilo en línea: así ganan a la clase (el cable encendido, por ejemplo)
+  const est = [];
+  if (w.grosor) est.push("stroke-width:" + w.grosor);
+  if (guionesCable(w)) est.push("stroke-dasharray:" + guionesCable(w));
+  const attrs = { class: "wire" + (on ? " hi" : "") + (S.selW.includes(w.id) ? " sel" : ""), d: pathD(w.pts, 5) };
+  if (est.length) attrs.style = est.join(";");
+  el("path", attrs, g);
 }
 function ocupada(id, pin) { return S.wires.some(w => w.to.id === id && w.to.pin === pin); }
 function renderPins() {
@@ -2059,6 +2209,7 @@ function render() {
   for (const n of S.nodes) if (!esMarco(n)) renderNode(n);
   for (const n of S.nodes) if (esMarco(n) && !n.atras) renderNode(n);
   renderHoja();
+  renderTiradoresTramo();
   renderPins();
   if (drag && drag.kind === "connect" && drag.cur)
     el("path", { class: "ghostline", d: `M ${drag.start.x} ${drag.start.y} L ${drag.cur.x} ${drag.start.y} L ${drag.cur.x} ${drag.cur.y}` }, gOv);
@@ -2069,6 +2220,7 @@ function render() {
   }
   $("#st-n").textContent = S.nodes.filter(n => n.type !== "label" && !esMarco(n)).length;
   $("#st-e").textContent = S.wires.length;
+  pintarPista();
   $("#st-s").textContent = (S.sel.length + S.selW.length) ? S.sel.length + " · " + S.selW.length + " cables" : "—";
   const sueltas = S.nodes.reduce((a, n) => a + (n.type === "in" || n.type === "label" ? 0 :
     Array.from({ length: nIn(n) }).filter((_, i) => !ocupada(n.id, i)).length), 0);
@@ -2089,9 +2241,11 @@ function renderInspector() {
   let h = "";
   if (wsel.length) {
     h += `<div class="sec"><h3>Cable (${wsel.length})</h3>
-      <div class="iconbar"><button class="btn" id="w-alt">Ruta alternativa</button>
+      <div class="row"><label>Trazo</label><div class="fill"><select id="w-trazo">${opciones(TRAZOS_CABLE, wsel[0].trazo || "solid")}</select></div></div>
+      <div class="row"><label>Grosor</label><div class="fill"><input type="number" id="w-grosor" step="0.2" min="0.6" max="6" value="${wsel[0].grosor || 1.8}"></div></div>
+      <div class="iconbar" style="margin-top:8px"><button class="btn" id="w-alt">Ruta alternativa</button>
       <button class="btn" id="w-reset">Ruta automática</button></div>
-      <div class="hint" style="margin-top:8px">Los cables se rutean solos esquivando compuertas; los que salen de la misma salida comparten tronco.</div></div>`;
+      <div class="hint" style="margin-top:8px">Los cables se rutean solos esquivando compuertas; los que salen de la misma salida comparten tronco. Tirá de los cuadraditos de un tramo para correrlo a mano; «Ruta automática» lo suelta.</div></div>`;
     h += seccionColorPropio(wsel[0], "wc-", ["cable"]);
   }
   if (nsel.length) {
@@ -2247,8 +2401,14 @@ function wireInspector(nsel, wsel) {
   };
   alClic("n-toggle", () => nsel.forEach(n => { if (n.type === "in") n.on = !n.on; }));
   if ($("#n-dup")) $("#n-dup").onclick = duplicar;        // duplicar() ya guarda y redibuja
-  alClic("w-alt", () => wsel.forEach(w => w.variant = (w.variant || 0) + 1));
+  alClic("w-alt", () => wsel.forEach(w => { w.variant = (w.variant || 0) + 1; delete w.manual; }));
   alClic("w-reset", () => wsel.forEach(rutaAuto));
+  enVivo("w-grosor", v => wsel.forEach(w => w.grosor = Math.min(6, Math.max(.6, +v || 1.8))));
+  const selTrazo = document.getElementById("w-trazo");
+  if (selTrazo) selTrazo.onchange = () => {
+    wsel.forEach(w => { if (selTrazo.value === "solid") delete w.trazo; else w.trazo = selTrazo.value; });
+    commit(); render();
+  };
   document.querySelectorAll(".pin-name").forEach(inp => {
     inp.addEventListener("keydown", ev => ev.stopPropagation());
     inp.addEventListener("input", () => lock(() => { nsel[0].pins[+inp.dataset.pin].n = inp.value; render(); }));
@@ -2487,6 +2647,7 @@ function centroDedos() {
 function cancelarDrag() {
   if (drag && drag.kind === "move" && drag.orig)
     drag.orig.forEach(o => { const n = buscarNodo(o.id); if (n) { n.x = o.x; n.y = o.y; } });
+  restaurarTramo();
   if (HERRAMIENTA.cancelarArrastre) HERRAMIENTA.cancelarArrastre(drag);
   drag = null;
   svg.classList.remove("panning");
@@ -2563,8 +2724,8 @@ svg.addEventListener("dblclick", ev => {
 detectarDobleClic(enLaHoja, dobleClicSintetico);
 
 /* ---- puntero (mouse, lápiz y un dedo) ---- */
-const esFondo = (t) => !(t && t.closest && t.closest("[data-id],[data-wid],[data-pid]"));
-svg.addEventListener("pointercancel", ev => { soltarDedo(ev); drag = null; render(); });
+const esFondo = (t) => !(t && t.closest && t.closest("[data-id],[data-wid],[data-pid],.seg-handle-wrap"));
+svg.addEventListener("pointercancel", ev => { soltarDedo(ev); restaurarTramo(); drag = null; render(); });
 
 svg.addEventListener("pointerdown", ev => {
   capturarPuntero(ev);
@@ -2591,6 +2752,9 @@ svg.addEventListener("pointerdown", ev => {
     drag = { kind: "connect", fromId: id, fromPin: p, start: pinPoint(n, p), cur: w };
     render(); return;
   }
+  // tirador de un tramo de cable -> correrlo a un costado
+  const sh = t.closest ? t.closest(".seg-handle-wrap") : null;
+  if (sh && empezarTramo(sh.getAttribute("data-seg-wid"), +sh.getAttribute("data-seg"), w)) return;
   const wg = t.closest ? t.closest("[data-wid]") : null;
   if (wg) {
     const id = wg.getAttribute("data-wid");
@@ -2628,6 +2792,7 @@ svg.addEventListener("pointermove", ev => {
     for (const o of drag.orig) { const n = getNode(o.id); if (n) { n.x = snapV(o.x + dx); n.y = snapV(o.y + dy); } }
     render(); return;
   }
+  if (drag.kind === "tramo") { moverTramo(w); return; }
   if (drag.kind === "connect") { drag.cur = w; render(); return; }
   if (drag.kind === "band") { drag.band.x2 = w.x; drag.band.y2 = w.y; render(); return; }
 });
@@ -2675,7 +2840,8 @@ svg.addEventListener("pointerup", ev => {
       }
     }
   }
-  svg.classList.remove("panning");
+  if (drag.kind === "tramo" && drag.moved) commit();
+  svg.classList.remove("panning", "moviendo-tramo-h", "moviendo-tramo-v");
   drag = null; render();
 });
 function pulso(n) {
@@ -2775,7 +2941,13 @@ function iconoDe(type) {
 function setPendiente(t) {
   pendiente = t;
   document.querySelectorAll(".ptool").forEach(b => b.classList.toggle("on", b.dataset.add === t));
-  $("#st-hint").textContent = t ? "Hacé clic en la hoja para colocarlo · Esc cancela" : "";
+  document.querySelectorAll("#atajos [data-add]").forEach(b => b.classList.toggle("act", b.dataset.add === t));
+  pintarPista();
+}
+/* la franja de abajo dice qué se puede hacer con lo que está activo */
+function pintarPista() {
+  $("#st-hint").textContent = pendiente ? "Hacé clic en la hoja para colocarlo · Esc cancela"
+    : S.selW.length ? "Tirá de los cuadraditos de un tramo para correrlo · «Ruta automática» lo suelta" : "";
 }
 /* ======================= comandos ======================= */
 function rotar(paso) {
@@ -2890,6 +3062,11 @@ if (window.innerWidth <= 720) {              // en el celular la hoja va primero
 document.querySelectorAll("[data-align]").forEach(b => b.onclick = () => alinear(b.dataset.align));
 instalarRueda();
 $("#b-truth").onclick = mostrarTabla;
+/* los atajos del pie se pueden clicar: lo mismo que el teclado */
+const ACCIONES_PIE = { dup: () => duplicar(), rot: () => rotar(90), del: () => { borrar(); commit(); render(); },
+  fit: () => fit(), tabla: () => mostrarTabla(), ayuda: () => $("#ov-help").classList.add("show") };
+document.querySelectorAll("#atajos [data-accion]").forEach(b => b.onclick = () => ACCIONES_PIE[b.dataset.accion]());
+document.querySelectorAll("#atajos [data-add]").forEach(b => b.onclick = () => setPendiente(pendiente === b.dataset.add ? null : b.dataset.add));
 $("#b-clear").onclick = () => {
   if (!S.nodes.length || confirm("¿Vaciar el circuito?")) { S.nodes = []; S.wires = []; S.sel = []; S.selW = []; VAL = new Map(); commit(); render(); }
 };
